@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>News Post Maker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Barlow+Condensed:wght@700&family=Bebas+Neue&family=Inter:wght@400;500;600;700&family=Montserrat:ital,wght@0,800;1,800&family=Noto+Sans+Arabic:wght@600;800&family=Noto+Sans+Bengali:wght@600;800&family=Noto+Sans+Devanagari:wght@600;800&family=Noto+Sans+JP:wght@600;800&family=Noto+Sans+KR:wght@600;800&family=Noto+Sans+SC:wght@600;800&family=Noto+Sans+Sinhala:wght@600;800&family=Noto+Sans+Tamil:wght@600;800&family=Noto+Sans+Thai:wght@600;800&family=Noto+Sans:wght@600;800&family=Oswald:wght@700&display=swap">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span id="brand-country-badge" class="brand-badge">US</span>
+      <span class="brand-title">News Post Maker</span>
+    </div>
+    <div class="topbar-right">
+      <span id="env-status" class="status-pill status-checking">Checking API keys…</span>
+      <button id="btn-open-autopost" class="btn btn-autopost-top btn-sm" type="button">Auto-Post (3/Day)</button>
+      <button id="btn-open-queue" class="btn btn-queue-top btn-sm" type="button">Post Queue</button>
+      <button id="btn-browser-config" class="btn btn-browser-auto btn-sm" type="button">Browser Automation</button>
+      <button id="btn-fb-connect" class="btn btn-fb-outline btn-sm" type="button">FB Graph API</button>
+      <button id="btn-reopen-stories" class="btn btn-ghost btn-sm hidden" type="button">Top Stories</button>
+    </div>
+  </header>
+
+  <!-- SCREEN 1: START -->
+  <main id="screen-start" class="screen-start">
+    <div class="hero-card">
+      <div class="hero-eyebrow">World News Broadcast Studio · Multi-Country &amp; Native Language</div>
+      <h1 id="hero-title">Turn Today’s Biggest United States News Into Ready-to-Post Graphics &amp; Reels</h1>
+      <p id="hero-sub" class="hero-sub">
+        Fetches recent headlines for your saved country, ranks the top 5 stories with AI, and generates the headline, summary &amp; caption in that country’s language.
+      </p>
+
+      <div id="setup-alert" class="alert-box hidden"></div>
+
+      <div class="country-save-bar">
+        <div class="country-select-group">
+          <label for="select-country">Target Country &amp; Language</label>
+          <select id="select-country">
+            <option value="us" selected>United States — English</option>
+            <option value="lk">Sri Lanka — Sinhala (සිංහල)</option>
+          </select>
+        </div>
+        <div class="country-save-meta">
+          <span id="country-lang-pill" class="status-pill status-ok">Post Language: English</span>
+          <button id="btn-save-country" class="btn btn-secondary btn-sm" type="button">Save Country</button>
+        </div>
+      </div>
+
+      <div class="start-controls">
+        <div class="field-inline">
+          <label for="select-hours">Timeframe</label>
+          <select id="select-hours">
+            <option value="48" selected>Last 48 hours</option>
+            <option value="24">Last 24 hours</option>
+          </select>
+        </div>
+
+        <div class="field-inline">
+          <label for="select-topic">Topic</label>
+          <select id="select-topic">
+            <option id="opt-topic-all" value="all" selected>All National News</option>
+            <option value="politics">Politics</option>
+            <option value="business">Business</option>
+            <option value="economy">Economy</option>
+            <option value="technology">Technology</option>
+            <option value="world">World</option>
+            <option value="health">Health</option>
+            <option value="science">Science</option>
+            <option value="entertainment">Entertainment</option>
+            <option value="sports">Sports</option>
+          </select>
+        </div>
+
+        <div class="field-inline">
+          <label for="select-model">Groq AI Model</label>
+          <select id="select-model">
+            <option value="auto" selected>Auto (Best Active Model)</option>
+          </select>
+        </div>
+
+        <button id="btn-start" class="btn btn-primary btn-lg" type="button">
+          <span id="btn-start-label">Start</span>
+          <span id="btn-start-spinner" class="spinner hidden" aria-hidden="true"></span>
+        </button>
+      </div>
+
+      <div id="start-progress-msg" class="start-progress-msg hidden">
+        Fetching recent headlines for your selected country and picking the top 5 stories (takes ~5–10s)…
+      </div>
+
+      <div class="hero-footer hero-footer-links">
+        <button id="btn-manual-editor" class="btn-link" type="button">
+          Open post editor directly with your own headline &amp; photo →
+        </button>
+        <span class="footer-sep">·</span>
+        <button id="btn-hero-browser-config" class="btn-link btn-link-highlight" type="button">
+          Configure Facebook Browser Automation →
+        </button>
+        <span class="footer-sep">·</span>
+        <button id="btn-hero-autopost" class="btn-link btn-link-autopost" type="button">
+          Set Up Daily 3-Post Random Background Task →
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- SCREEN 5: DAILY 3-POST RANDOM-TIME BACKGROUND TASK -->
+  <main id="screen-autopost" class="screen-config hidden">
+    <div class="config-container">
+      <div class="config-topbar">
+        <button id="btn-back-from-autopost" class="btn btn-ghost btn-sm" type="button">← Back</button>
+        <div class="queue-top-actions">
+          <span id="autopost-status-pill" class="status-pill status-warn">Background Task: OFF</span>
+          <button id="btn-refresh-autopost" class="btn btn-ghost btn-sm" type="button">Refresh</button>
+        </div>
+      </div>
+
+      <div class="config-card">
+        <div class="config-header">
+          <div>
+            <div class="hero-eyebrow">Autonomous Background Worker · Random Daily Times</div>
+            <h1>Daily Auto-Post Background Task (3 Posts / Date)</h1>
+            <p class="config-lead">
+              Automatically picks <strong>3 random posting times once per date</strong>, fetches top unposted US news stories, generates the static Reel MP4 with background music &amp; lowercase hashtags (<code>#newsfeed #news #trending</code>), uploads to your Facebook Page, and closes Chrome automatically.
+            </p>
+          </div>
+        </div>
+
+        <div id="autopost-alert" class="alert-box hidden"></div>
+
+        <!-- Master Toggle & Quick Actions -->
+        <section class="config-section" style="border-top:none;padding-top:0;">
+          <div class="session-action-box">
+            <div class="session-meta">
+              <div id="autopost-banner-title" class="session-status-title">Daily Background Task Is Currently Disabled</div>
+              <div id="autopost-banner-sub" class="session-status-sub">
+                Enable below to automatically schedule and upload 3 fresh news posts at random times every day while the server runs.
+              </div>
+            </div>
+            <div class="session-btn-group">
+              <button id="btn-toggle-autopost" class="btn btn-browser-solid" type="button">Enable Daily Task</button>
+              <button id="btn-autopost-reroll" class="btn btn-secondary btn-sm" type="button">Re-roll Today’s Times</button>
+              <button id="btn-autopost-run-now" class="btn btn-accent btn-sm" type="button">Upload 1 Post Now</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Today's 3 Random Upload Slots -->
+        <section class="config-section">
+          <div class="config-section-head">
+            <h2>1. Today’s Random Upload Schedule (<span id="ap-date-label">—</span>)</h2>
+            <p>Each new date automatically rolls a fresh set of spaced-out random times. Already-posted stories are tracked so nothing repeats.</p>
+          </div>
+
+          <div class="queue-table-wrap">
+            <table class="queue-table">
+              <thead>
+                <tr>
+                  <th>Slot</th>
+                  <th>Random Upload Time</th>
+                  <th>Status</th>
+                  <th>Auto-Selected Story / Details</th>
+                </tr>
+              </thead>
+              <tbody id="autopost-slots-tbody">
+                <tr><td colspan="4" class="queue-empty">Enable the background task to generate today’s 3 random times.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Configuration -->
+        <section class="config-section">
+          <div class="config-section-head">
+            <h2>2. Daily Schedule &amp; Post Preferences</h2>
+            <p>Customize how many posts run per date, the active daily hours window, topic, and background music.</p>
+          </div>
+
+          <div class="config-grid-3">
+            <div class="panel-section">
+              <label for="ap-posts-per-day">Posts Per Date</label>
+              <input id="ap-posts-per-day" type="number" min="1" max="6" value="3">
+            </div>
+            <div class="panel-section">
+              <label for="ap-timezone">Date &amp; Window Timezone</label>
+              <select id="ap-timezone">
+                <option value="local" selected>Local Machine Time</option>
+                <option value="America/New_York">US Eastern (America/New_York)</option>
+                <option value="UTC">UTC</option>
+              </select>
+            </div>
+            <div class="panel-section">
+              <label for="ap-min-gap">Min Gap Between Posts (mins)</label>
+              <input id="ap-min-gap" type="number" min="15" max="360" value="90">
+            </div>
+          </div>
+
+          <div class="config-grid-3">
+            <div class="panel-section">
+              <label for="ap-country">Target Country &amp; Post Language</label>
+              <select id="ap-country">
+                <option value="us" selected>United States — English</option>
+              </select>
+            </div>
+            <div class="panel-section">
+              <label for="ap-topic">News Topic</label>
+              <select id="ap-topic">
+                <option value="all" selected>All National News</option>
+                <option value="politics">Politics</option>
+                <option value="business">Business</option>
+                <option value="economy">Economy</option>
+                <option value="technology">Technology</option>
+                <option value="world">World</option>
+                <option value="health">Health</option>
+                <option value="science">Science</option>
+                <option value="entertainment">Entertainment</option>
+                <option value="sports">Sports</option>
+              </select>
+            </div>
+            <div class="panel-section">
+              <label for="ap-hours-range">Active Daily Hours (Start – End)</label>
+              <div class="two-col-inputs">
+                <input id="ap-start-hour" type="number" min="0" max="22" value="8" title="Start hour (0-22)">
+                <input id="ap-end-hour" type="number" min="1" max="23" value="22" title="End hour (1-23)">
+              </div>
+            </div>
+          </div>
+
+          <div class="config-grid-3">
+            <div class="panel-section">
+              <label for="ap-media-type">Upload Format</label>
+              <select id="ap-media-type">
+                <option value="video" selected>10s Static Reel MP4 (with Music)</option>
+                <option value="photo">2048×2048 HD Photo Reel</option>
+              </select>
+            </div>
+            <div class="panel-section">
+              <label for="ap-music-track">Background Music Track</label>
+              <select id="ap-music-track">
+                <option value="random" selected>Random Track (Rotate Library)</option>
+                <option value="breaking-news.mp3">Breaking News Theme (Krasnoshchok)</option>
+                <option value="classic-news-pulse.mp3">Classic News Pulse (Original Track)</option>
+                <option value="none">No Background Music (Mute)</option>
+              </select>
+            </div>
+            <div class="panel-section">
+              <label for="ap-font">Headline Font</label>
+              <select id="ap-font">
+                <option value="Montserrat" selected>Montserrat ExtraBold (World News Default)</option>
+                <option value="Bebas Neue">Bebas Neue</option>
+                <option value="Anton">Anton</option>
+                <option value="Oswald">Oswald</option>
+                <option value="Barlow Condensed">Barlow Condensed</option>
+                <option value="Archivo Black">Archivo Black</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="config-footer">
+            <span class="muted-meta">Saved in <code>autopost_state.json</code> · Total unique stories auto-posted: <strong id="ap-total-posted">0</strong></span>
+            <button id="btn-save-autopost" class="btn btn-primary" type="button">Save Settings &amp; Update Schedule</button>
+          </div>
+        </section>
+
+        <!-- Recent Background Task Activity Log -->
+        <section class="config-section">
+          <div class="config-section-head">
+            <h2>3. Recent Background Activity</h2>
+          </div>
+          <div id="autopost-log-list" class="autopost-log-list">
+            <div class="muted-meta">No background runs recorded yet.</div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- SCREEN 4: FB-POSTER QUEUE & US-TIMEZONE SCHEDULER DASHBOARD -->
+  <main id="screen-queue" class="screen-queue hidden">
+    <div class="queue-container">
+      <div class="config-topbar">
+        <button id="btn-back-from-queue" class="btn btn-ghost btn-sm" type="button">← Back</button>
+        <div class="queue-top-actions">
+          <span id="queue-worker-pill" class="status-pill status-checking">Worker: checking…</span>
+          <button id="btn-toggle-worker" class="btn btn-secondary btn-sm" type="button">Start Worker</button>
+          <button id="btn-toggle-pause" class="btn btn-secondary btn-sm" type="button">Pause Queue</button>
+          <button id="btn-refresh-queue" class="btn btn-ghost btn-sm" type="button">Refresh</button>
+        </div>
+      </div>
+
+      <div class="config-card">
+        <div class="config-header">
+          <div class="hero-eyebrow">SQLite Queue · US Eastern Scheduler · Watch Folder</div>
+          <h1>Facebook Post Queue &amp; Scheduler (`fb-poster`)</h1>
+          <p id="queue-inbox-hint" class="config-lead"></p>
+        </div>
+
+        <div id="queue-pause-banner" class="alert-box hidden"></div>
+
+        <div class="queue-stats-grid">
+          <div class="stat-tile">
+            <div class="stat-label">Pending</div>
+            <div id="q-stat-pending" class="stat-value">0</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-label">Running</div>
+            <div id="q-stat-running" class="stat-value">0</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-label">Posted</div>
+            <div id="q-stat-posted" class="stat-value">0</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-label">Failed / Paused</div>
+            <div id="q-stat-failed" class="stat-value">0</div>
+          </div>
+          <div class="stat-tile stat-tile-wide">
+            <div class="stat-label">Next Free US Eastern Window Slot</div>
+            <div id="q-stat-next-slot" class="stat-value-sm">—</div>
+          </div>
+        </div>
+
+        <div class="queue-table-wrap">
+          <table class="queue-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Type</th>
+                <th>Caption Preview</th>
+                <th>Scheduled (US ET &amp; Local)</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="queue-tbody">
+              <tr><td colspan="6" class="queue-empty">No queued posts yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- SCREEN 3: BROWSER AUTOMATION CONFIG PAGE -->
+  <main id="screen-browser-config" class="screen-config hidden">
+    <div class="config-container">
+      <div class="config-topbar">
+        <button id="btn-back-from-config" class="btn btn-ghost btn-sm" type="button">← Back</button>
+        <span id="browser-session-pill" class="status-pill status-checking">Checking profile…</span>
+      </div>
+
+      <div class="config-card">
+        <div class="config-header">
+          <div>
+            <div class="hero-eyebrow">Puppeteer · No Meta App / API Token Required</div>
+            <h1>Facebook Page Puppeteer Automation Config</h1>
+            <p class="config-lead">
+              Drives Google Chrome or Microsoft Edge via <strong>Puppeteer</strong> with a dedicated persistent profile to open your Facebook Page, attach your 2048×2048 HD PNG or 10-second MP4 video, type the detailed caption, and post.
+            </p>
+          </div>
+        </div>
+
+        <div id="browser-config-alert" class="alert-box hidden"></div>
+
+        <!-- Section 1: Login Session -->
+        <section class="config-section">
+          <div class="config-section-head">
+            <h2>1. Persistent Facebook Login Session</h2>
+            <p>Sign into Facebook once inside the dedicated automation browser. Your login cookies stay saved locally in <code>.browser_profile/</code> and won’t conflict with your regular open Chrome windows.</p>
+          </div>
+          <div class="session-action-box">
+            <div class="session-meta">
+              <div id="session-status-title" class="session-status-title">Session Profile Not Initialized Yet</div>
+              <div id="session-status-sub" class="session-status-sub">Click "Open Browser &amp; Sign In" below, log into Facebook, and switch into your Facebook Page profile.</div>
+            </div>
+            <div class="session-btn-group">
+              <button id="btn-launch-login-browser" class="btn btn-facebook" type="button">Open Browser &amp; Sign In</button>
+              <button id="btn-reset-browser-profile" class="btn btn-ghost btn-sm" type="button">Reset Session</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 2: Target Facebook Page -->
+        <section class="config-section">
+          <div class="config-section-head">
+            <h2>2. Target Facebook Page</h2>
+            <p>Choose where the automation should create your post.</p>
+          </div>
+
+          <div class="config-grid-2">
+            <div class="panel-section">
+              <label for="cfg-target-surface">Target Interface</label>
+              <select id="cfg-target-surface">
+                <option value="business_suite_reel" selected>Meta Business Suite — Create Reel (+ Schedule)</option>
+                <option value="page_feed">Facebook Page Feed (facebook.com/YourPage)</option>
+              </select>
+            </div>
+
+            <div class="panel-section">
+              <label for="cfg-page-name">Page Display Name</label>
+              <input id="cfg-page-name" type="text" placeholder="e.g. PulseWire News" value="PulseWire News">
+            </div>
+          </div>
+
+          <div id="cfg-page-url-wrap" class="panel-section">
+            <label for="cfg-page-url">Meta Business Suite Home URL (or Page URL)</label>
+            <input id="cfg-page-url" type="text" placeholder="https://business.facebook.com/latest/home?asset_id=1520361057826293">
+          </div>
+        </section>
+
+        <!-- Section 3: Browser & Posting Behavior -->
+        <section class="config-section">
+          <div class="config-section-head">
+            <h2>3. Browser &amp; Upload Behavior</h2>
+            <p>Control which browser opens and whether the bot pauses for your review or clicks Post automatically.</p>
+          </div>
+
+          <div class="config-grid-3">
+            <div class="panel-section">
+              <label for="cfg-browser-channel">Puppeteer Browser Engine</label>
+              <select id="cfg-browser-channel">
+                <option value="chrome" selected>Google Chrome (Installed)</option>
+                <option value="msedge">Microsoft Edge (Installed)</option>
+              </select>
+            </div>
+
+            <div class="panel-section">
+              <label for="cfg-submit-mode">Default Submit Mode</label>
+              <select id="cfg-submit-mode">
+                <option value="auto_post" selected>Auto-Click "Post" &amp; Close Browser Automatically</option>
+                <option value="review">Fill Composer &amp; Let Me Click Post (Safe)</option>
+              </select>
+            </div>
+
+            <div class="panel-section">
+              <label for="cfg-settle-sec">Media Settle Wait (seconds)</label>
+              <input id="cfg-settle-sec" type="number" min="2" max="45" value="7">
+            </div>
+          </div>
+
+          <div class="config-toggles">
+            <div class="schedule-cfg-row">
+              <label class="checkbox-label">
+                <input id="cfg-schedule-enabled" type="checkbox" checked>
+                <span>Tick <strong>"Schedule"</strong> automatically on Create Reel Share step</span>
+              </label>
+              <div class="schedule-offset-inline">
+                <label for="cfg-schedule-offset">Default lead time (mins):</label>
+                <input id="cfg-schedule-offset" type="number" min="25" max="10080" value="60">
+              </div>
+            </div>
+            <label class="checkbox-label">
+              <input id="cfg-auto-switch" type="checkbox" checked>
+              <span>Automatically click <strong>"Switch Now"</strong> if Page opens under personal profile</span>
+            </label>
+            <label class="checkbox-label">
+              <input id="cfg-keep-open" type="checkbox">
+              <span>Keep browser window open after posting (leave unchecked to auto-close browser)</span>
+            </label>
+            <label class="checkbox-label">
+              <input id="cfg-headless" type="checkbox">
+              <span>Run headless in background (only applies to Auto-Post after signing in)</span>
+            </label>
+          </div>
+        </section>
+
+        <div class="config-footer">
+          <span id="cfg-save-hint" class="muted-meta">Settings are saved locally in <code>browser_config.json</code>.</span>
+          <button id="btn-save-browser-config" class="btn btn-primary btn-lg" type="button">Save Configuration</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- SCREEN 4: FB-POSTER QUEUE & US-TIMEZONE SCHEDULER DASHBOARD -->
+  <main id="screen-queue" class="screen-queue hidden">
+    <div class="queue-container">
+      <div class="config-topbar">
+        <button id="btn-back-from-queue" class="btn btn-ghost btn-sm" type="button">← Back</button>
+        <div class="queue-top-actions">
+          <span id="queue-worker-pill" class="status-pill status-checking">Worker: checking…</span>
+          <button id="btn-toggle-worker" class="btn btn-secondary btn-sm" type="button">Start Worker</button>
+          <button id="btn-toggle-pause" class="btn btn-secondary btn-sm" type="button">Pause Queue</button>
+          <button id="btn-refresh-queue" class="btn btn-ghost btn-sm" type="button">Refresh</button>
+        </div>
+      </div>
+
+      <div class="config-card">
+        <div class="config-header">
+          <div class="hero-eyebrow">SQLite Queue · US Eastern Scheduler · Watch Folder</div>
+          <h1>Facebook Post Queue &amp; Scheduler (`fb-poster`)</h1>
+          <p id="queue-inbox-hint" class="config-lead"></p>
+        </div>
+
+        <div id="queue-pause-banner" class="alert-box hidden"></div>
+
+        <div class="queue-stats-grid">
+          <div class="stat-tile">
+            <div class="stat-label">Pending</div>
+            <div id="q-stat-pending" class="stat-value">0</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-label">Running</div>
+            <div id="q-stat-running" class="stat-value">0</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-label">Posted</div>
+            <div id="q-stat-posted" class="stat-value">0</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-label">Failed / Paused</div>
+            <div id="q-stat-failed" class="stat-value">0</div>
+          </div>
+          <div class="stat-tile stat-tile-wide">
+            <div class="stat-label">Next Free US Eastern Window Slot</div>
+            <div id="q-stat-next-slot" class="stat-value-sm">—</div>
+          </div>
+        </div>
+
+        <div class="queue-table-wrap">
+          <table class="queue-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Type</th>
+                <th>Caption Preview</th>
+                <th>Scheduled (US ET &amp; Local)</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="queue-tbody">
+              <tr><td colspan="6" class="queue-empty">No queued posts yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- SCREEN 2: POST EDITOR -->
+  <main id="screen-editor" class="screen-editor hidden">
+    <section class="editor-preview-col">
+      <div class="preview-toolbar">
+        <button id="btn-back-start" class="btn btn-ghost btn-sm" type="button">← Back</button>
+        <div class="preview-toolbar-right">
+          <button id="btn-preview-anim" class="btn btn-secondary btn-sm" type="button">▶ Preview 10s Reel</button>
+        </div>
+      </div>
+
+      <div class="canvas-stage">
+        <canvas id="post-canvas" width="1638" height="2048"></canvas>
+        <div id="export-overlay" class="export-overlay hidden">
+          <div class="export-box">
+            <div class="spinner spinner-lg"></div>
+            <div id="export-status-text" class="export-status-text">Recording 10s video…</div>
+            <div class="progress-track">
+              <div id="export-progress-bar" class="progress-fill"></div>
+            </div>
+            <div id="export-subtext" class="export-subtext">Keep this tab visible while frames render</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="photo-quality-badge" class="photo-quality-badge hidden"></div>
+
+      <div id="photo-warning" class="photo-warning hidden">
+        No article thumbnail was available (or it blocked hotlinking). Upload your own photo on the right.
+      </div>
+    </section>
+
+    <aside class="editor-controls-col">
+      <div class="panel-card">
+        <div class="panel-section">
+          <label for="select-template">Post Design Template</label>
+          <select id="select-template">
+            <option value="world_news" selected>World News Broadcast (4:5 Portrait — Default)</option>
+            <option value="classic_navy">Classic Dark Card (1:1 Square — Yes/No)</option>
+          </select>
+        </div>
+
+        <div class="panel-section">
+          <div class="label-row">
+            <label for="input-headline">Post Headline (auto-uppercased on canvas)</label>
+            <span id="headline-word-count" class="muted-meta">0 words</span>
+          </div>
+          <textarea id="input-headline" rows="3" placeholder="Enter factual headline…"></textarea>
+        </div>
+
+        <div id="world-news-highlight-section" class="panel-section">
+          <div class="label-row">
+            <label for="input-highlight">Yellow Highlight Words (Optional)</label>
+            <span class="muted-meta">Blank = Auto</span>
+          </div>
+          <input id="input-highlight" type="text" placeholder="Leave blank to auto-highlight Line 2 lead words…">
+        </div>
+
+        <div class="panel-section">
+          <label for="select-font">Headline Font</label>
+          <select id="select-font">
+            <option value="Montserrat" selected>Montserrat ExtraBold (World News Default)</option>
+            <option value="Barlow Condensed">Barlow Condensed (Clean Broadcast Bold)</option>
+            <option value="Bebas Neue">Bebas Neue (Tall Condensed)</option>
+            <option value="Anton">Anton (Heavy Breaking News)</option>
+            <option value="Oswald">Oswald (Editorial Condensed)</option>
+            <option value="Archivo Black">Archivo Black (Wide Grotesque)</option>
+          </select>
+        </div>
+
+        <div class="panel-section">
+          <div class="label-row">
+            <label>Photo</label>
+            <label class="checkbox-label checkbox-sm">
+              <input id="toggle-hd-enhance" type="checkbox" checked>
+              <span>HD Enhance &amp; Sharpen</span>
+            </label>
+          </div>
+          <div class="photo-btn-row">
+            <button id="btn-use-article-img" class="btn btn-secondary btn-sm" type="button">Use Article Photo</button>
+            <label class="btn btn-secondary btn-sm file-btn">
+              Upload Photo…
+              <input id="input-upload-img" type="file" accept="image/*" hidden>
+            </label>
+          </div>
+          <div class="slider-grid">
+            <div class="slider-item">
+              <div class="label-row">
+                <label for="slider-zoom">Zoom</label>
+                <span id="val-zoom" class="muted-meta">100%</span>
+              </div>
+              <input id="slider-zoom" type="range" min="100" max="220" value="100" step="1">
+            </div>
+            <div class="slider-item">
+              <div class="label-row">
+                <label for="slider-pos-y">Up / Down Position</label>
+                <span id="val-pos-y" class="muted-meta">25%</span>
+              </div>
+              <input id="slider-pos-y" type="range" min="0" max="100" value="25" step="1">
+            </div>
+          </div>
+        </div>
+
+        <div id="world-news-summary-section" class="panel-section">
+          <label for="input-post-summary">Short News Summary (Below Photo)</label>
+          <textarea id="input-post-summary" rows="3" placeholder="Short 2-sentence summary shown beside the yellow bar…">Add a short summary of your news here to keep readers informed.</textarea>
+        </div>
+
+        <div id="world-news-meta-section" class="panel-section">
+          <div class="two-col-inputs">
+            <div>
+              <label for="input-badge" class="sub-label">Red Ribbon Badge</label>
+              <input id="input-badge" type="text" maxlength="22" value="LATEST UPDATE">
+            </div>
+            <div>
+              <label for="input-post-date" class="sub-label">Footer Date &amp; Time</label>
+              <input id="input-post-date" type="text" maxlength="28" placeholder="DEC 27, 2026 | 12:45 PM">
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <div class="toggle-row">
+            <label class="checkbox-label">
+              <input id="toggle-source" type="checkbox" checked>
+              <span>Show Footer Source / Verified Label</span>
+            </label>
+          </div>
+          <input id="input-source" type="text" placeholder="NEWS • VERIFIED UPDATES" value="NEWS • VERIFIED UPDATES">
+        </div>
+
+        <div id="classic-reaction-section" class="panel-section hidden">
+          <div class="toggle-row">
+            <label class="checkbox-label">
+              <input id="toggle-reactions" type="checkbox" checked>
+              <span>Show Reaction Row (Heart / Like)</span>
+            </label>
+          </div>
+          <div id="reaction-inputs" class="two-col-inputs">
+            <div>
+              <label for="input-react-left" class="sub-label">Heart Label</label>
+              <input id="input-react-left" type="text" maxlength="14" value="YES">
+            </div>
+            <div>
+              <label for="input-react-right" class="sub-label">Thumbs-Up Label</label>
+              <input id="input-react-right" type="text" maxlength="14" value="NO">
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <div class="label-row">
+            <label for="select-music-track">Background Music Track</label>
+            <div style="display:flex;gap:6px;">
+              <button id="btn-preview-music" class="btn btn-ghost btn-xs" type="button">▶ Listen</button>
+              <label class="btn btn-ghost btn-xs" style="cursor:pointer;">
+                + Add Track…
+                <input id="input-upload-music" type="file" accept=".mp3,.wav,.m4a,.aac,.ogg,audio/*" hidden>
+              </label>
+            </div>
+          </div>
+          <select id="select-music-track">
+            <option value="breaking-news.mp3" selected>Breaking News Theme (Krasnoshchok)</option>
+            <option value="classic-news-pulse.mp3">Classic News Pulse (Original Track)</option>
+            <option value="none">No Background Music (Mute Video)</option>
+          </select>
+          <div id="music-controls" class="slider-grid" style="margin-top:10px;">
+            <div class="slider-item">
+              <div class="label-row">
+                <label for="slider-music-vol">Music Volume</label>
+                <span id="val-music-vol" class="muted-meta">85%</span>
+              </div>
+              <input id="slider-music-vol" type="range" min="0" max="100" value="85" step="1">
+            </div>
+            <div class="slider-item">
+              <div class="label-row">
+                <label for="slider-music-start">Track Start At</label>
+                <span id="val-music-start" class="muted-meta">0s</span>
+              </div>
+              <input id="slider-music-start" type="range" min="0" max="137" value="0" step="1">
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <div class="label-row">
+            <label for="input-caption">Facebook Caption (Detailed)</label>
+            <button id="btn-copy-caption" class="btn btn-ghost btn-xs" type="button">Copy Caption</button>
+          </div>
+          <textarea id="input-caption" rows="7" placeholder="Detailed caption &amp; hashtags for Facebook post…"></textarea>
+        </div>
+
+        <div class="export-actions">
+          <button id="btn-download-png" class="btn btn-primary" type="button">Download PNG</button>
+          <button id="btn-export-video" class="btn btn-accent" type="button">Export Reel (MP4)</button>
+        </div>
+
+        <div class="fb-upload-btn-stack">
+          <button id="btn-open-queue-add" class="btn btn-queue-solid btn-full" type="button">
+            Schedule / Add to Auto-Post Queue
+          </button>
+          <button id="btn-open-browser-post" class="btn btn-browser-solid btn-full" type="button">
+            Upload to FB via Browser Automation
+          </button>
+          <button id="btn-open-fb-post" class="btn btn-facebook btn-full" type="button">
+            Post via Facebook Graph API
+          </button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- POPUP 1: TOP STORIES -->
+  <div id="modal-stories" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-stories-title">
+    <div class="modal-window modal-lg">
+      <div class="modal-header">
+        <div>
+          <h2 id="modal-stories-title">Top US Stories</h2>
+          <p id="stories-subtitle" class="modal-subtitle">Click a story to generate an AI headline, summary &amp; caption.</p>
+        </div>
+        <div class="modal-header-actions">
+          <button id="btn-refresh-stories" class="btn btn-secondary btn-sm" type="button">Refresh</button>
+          <button id="btn-close-stories" class="icon-close" type="button" aria-label="Close">×</button>
+        </div>
+      </div>
+      <div id="stories-list" class="stories-list"></div>
+    </div>
+  </div>
+
+  <!-- POPUP 2: AI SUMMARY -->
+  <div id="modal-summary" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-summary-title">
+    <div class="modal-window modal-md">
+      <div class="modal-header">
+        <div>
+          <h2 id="modal-summary-title">AI Story Summary</h2>
+          <p id="summary-article-meta" class="modal-subtitle"></p>
+        </div>
+        <button id="btn-close-summary" class="icon-close" type="button" aria-label="Close">×</button>
+      </div>
+
+      <div id="summary-loading" class="summary-loading">
+        <div class="spinner spinner-lg"></div>
+        <p>Groq is writing a factual headline, summary &amp; caption…</p>
+      </div>
+
+      <div id="summary-error" class="alert-box alert-error hidden"></div>
+
+      <div id="summary-content" class="summary-content hidden">
+        <div class="summary-block">
+          <div class="summary-label">Post Headline</div>
+          <div id="sum-headline" class="sum-headline-box"></div>
+        </div>
+        <div class="summary-block">
+          <div class="summary-label">Editor Review Summary</div>
+          <div id="sum-body" class="sum-text-box"></div>
+        </div>
+        <div class="summary-block">
+          <div class="summary-label">Facebook Caption</div>
+          <div id="sum-caption" class="sum-caption-box"></div>
+        </div>
+        <div id="sum-original-link-wrap" class="sum-original-link-wrap hidden">
+          <a id="sum-original-link" href="#" target="_blank" rel="noopener noreferrer">Read original article ↗</a>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="btn-back-to-stories" class="btn btn-ghost" type="button">← Back to Stories</button>
+        <div class="modal-footer-right">
+          <button id="btn-regenerate" class="btn btn-secondary" type="button">Regenerate</button>
+          <button id="btn-use-summary" class="btn btn-primary" type="button">Use this →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- POPUP 3: CONNECT FACEBOOK PAGE -->
+  <div id="modal-fb-connect" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-fb-connect-title">
+    <div class="modal-window modal-md">
+      <div class="modal-header">
+        <div>
+          <h2 id="modal-fb-connect-title">Connect Facebook Page</h2>
+          <p class="modal-subtitle">Save a Page Access Token locally to `.env` for 1-click direct uploads.</p>
+        </div>
+        <button id="btn-close-fb-connect" class="icon-close" type="button" aria-label="Close">×</button>
+      </div>
+
+      <div class="summary-content">
+        <div id="fb-connected-banner" class="fb-connected-banner hidden">
+          <div>
+            <div class="fb-connected-label">Connected Facebook Page</div>
+            <div id="fb-connected-name" class="fb-connected-name"></div>
+          </div>
+          <button id="btn-fb-disconnect" class="btn btn-ghost btn-sm" type="button">Disconnect</button>
+        </div>
+
+        <details class="fb-guide">
+          <summary>How to get your Facebook Page Access Token (2 mins)</summary>
+          <ol>
+            <li>Open <a href="https://developers.facebook.com/tools/explorer/" target="_blank" rel="noopener noreferrer">Meta Graph API Explorer ↗</a> and select your Meta App (type: Business / Manage Everything on Your Page).</li>
+            <li>Under <strong>Permissions</strong>, add <code>pages_show_list</code>, <code>pages_read_engagement</code>, and <code>pages_manage_posts</code>.</li>
+            <li>Click <strong>Generate Access Token</strong>, approve your Facebook Page, and paste the token below. (Optional: add App ID + App Secret below to upgrade automatically to a never-expiring Page token.)</li>
+          </ol>
+        </details>
+
+        <div id="fb-connect-error" class="alert-box alert-error hidden"></div>
+
+        <div id="fb-token-form" class="fb-form-stack">
+          <div class="panel-section">
+            <label for="input-fb-token">User or Page Access Token</label>
+            <input id="input-fb-token" type="password" placeholder="EAA..." autocomplete="off">
+          </div>
+
+          <details class="fb-advanced">
+            <summary>Optional: App ID &amp; Secret (for 60-day / permanent Page token) or explicit Page ID</summary>
+            <div class="fb-advanced-grid">
+              <div>
+                <label for="input-fb-page-id" class="sub-label">Explicit Page ID (optional)</label>
+                <input id="input-fb-page-id" type="text" placeholder="Auto-detected if blank">
+              </div>
+              <div class="two-col-inputs">
+                <div>
+                  <label for="input-fb-app-id" class="sub-label">Meta App ID (optional)</label>
+                  <input id="input-fb-app-id" type="text" placeholder="App ID">
+                </div>
+                <div>
+                  <label for="input-fb-app-secret" class="sub-label">Meta App Secret (optional)</label>
+                  <input id="input-fb-app-secret" type="password" placeholder="App Secret" autocomplete="off">
+                </div>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <div id="fb-page-picker" class="fb-form-stack hidden">
+          <div class="panel-section">
+            <label for="select-fb-page">Multiple Pages found — choose which Page to connect:</label>
+            <select id="select-fb-page"></select>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="btn-cancel-fb-connect" class="btn btn-ghost" type="button">Cancel</button>
+        <div class="modal-footer-right">
+          <button id="btn-save-fb-page" class="btn btn-facebook hidden" type="button">Connect Selected Page</button>
+          <button id="btn-verify-fb-token" class="btn btn-facebook" type="button">Verify &amp; Connect</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- POPUP 4: DIRECT UPLOAD TO FACEBOOK PAGE -->
+  <div id="modal-fb-publish" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-fb-publish-title">
+    <div class="modal-window modal-md">
+      <div class="modal-header">
+        <div>
+          <h2 id="modal-fb-publish-title">Post to Facebook Page</h2>
+          <p class="modal-subtitle">
+            Target Page: <strong id="fb-target-page-name">—</strong>
+            · <button id="btn-switch-fb-page" class="btn-inline-link" type="button">Switch Page</button>
+          </p>
+        </div>
+        <button id="btn-close-fb-publish" class="icon-close" type="button" aria-label="Close">×</button>
+      </div>
+
+      <div class="summary-content">
+        <div id="fb-publish-error" class="alert-box alert-error hidden"></div>
+
+        <div id="fb-publish-success" class="fb-success-box hidden">
+          <div id="fb-publish-success-title" class="fb-success-title">Uploaded to Facebook!</div>
+          <a id="fb-publish-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-facebook btn-sm">
+            Open on Facebook ↗
+          </a>
+        </div>
+
+        <div class="panel-section">
+          <label>Upload Format</label>
+          <div class="choice-grid">
+            <label class="choice-card">
+              <input type="radio" name="fb-media-type" value="photo" checked>
+              <div>
+                <div class="choice-title">HD PNG Photo (2048×2048)</div>
+                <div class="choice-desc">Facebook native max-HD resolution</div>
+              </div>
+            </label>
+            <label class="choice-card">
+              <input type="radio" name="fb-media-type" value="video">
+              <div>
+                <div class="choice-title">10s Static Reel MP4 (1080×1080)</div>
+                <div class="choice-desc">Static post graphic + background music as MP4</div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <label>Visibility</label>
+          <div class="choice-grid">
+            <label class="choice-card">
+              <input type="radio" name="fb-publish-mode" value="publish" checked>
+              <div>
+                <div class="choice-title">Publish Immediately</div>
+                <div class="choice-desc">Goes live on your Facebook Page now</div>
+              </div>
+            </label>
+            <label class="choice-card">
+              <input type="radio" name="fb-publish-mode" value="draft">
+              <div>
+                <div class="choice-title">Save as Draft</div>
+                <div class="choice-desc">Saved unpublished to Meta Business Suite</div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <label for="input-fb-modal-caption">Facebook Post Caption</label>
+          <textarea id="input-fb-modal-caption" rows="8" placeholder="Write caption &amp; hashtags…"></textarea>
+        </div>
+
+        <div id="fb-upload-progress" class="fb-upload-progress hidden">
+          <div class="label-row">
+            <span id="fb-upload-status" class="fb-upload-status">Uploading to Facebook…</span>
+          </div>
+          <div class="progress-track">
+            <div id="fb-upload-bar" class="progress-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="btn-cancel-fb-publish" class="btn btn-ghost" type="button">Close</button>
+        <div class="modal-footer-right">
+          <button id="btn-confirm-fb-upload" class="btn btn-facebook" type="button">Confirm &amp; Upload</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- POPUP 5: BROWSER AUTOMATION UPLOAD -->
+  <div id="modal-browser-post" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-browser-post-title">
+    <div class="modal-window modal-md">
+      <div class="modal-header">
+        <div>
+          <h2 id="modal-browser-post-title">Upload via Browser Automation</h2>
+          <p class="modal-subtitle">
+            Target: <strong id="browser-post-target-label">Not configured</strong>
+            · <button id="btn-jump-browser-config" class="btn-inline-link" type="button">Edit Config</button>
+          </p>
+        </div>
+        <button id="btn-close-browser-post" class="icon-close" type="button" aria-label="Close">×</button>
+      </div>
+
+      <div class="summary-content">
+        <div id="browser-post-error" class="alert-box alert-error hidden"></div>
+
+        <div id="browser-post-success" class="fb-success-box hidden">
+          <div id="browser-post-success-text" class="fb-success-title">Loaded in Chrome!</div>
+        </div>
+
+        <div class="panel-section">
+          <label>Upload Format (Meta Business Suite → Create Reel)</label>
+          <div class="choice-grid">
+            <label class="choice-card">
+              <input type="radio" name="ba-media-type" value="video" checked>
+              <div>
+                <div class="choice-title">Reel Video → "Add video" (10s Static MP4)</div>
+                <div class="choice-desc">Static post (no animation) + music as a Reel</div>
+              </div>
+            </label>
+            <label class="choice-card">
+              <input type="radio" name="ba-media-type" value="photo">
+              <div>
+                <div class="choice-title">Photo → "Add photos" (2048×2048)</div>
+                <div class="choice-desc">Clicks Create Reel → Add photos (no music)</div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div class="panel-section schedule-modal-box">
+          <div class="schedule-modal-row">
+            <label class="checkbox-label">
+              <input id="ba-schedule-enabled" type="checkbox" checked>
+              <span>Tick <strong>Schedule</strong> on Reel Share screen</span>
+            </label>
+            <input id="ba-schedule-datetime" type="datetime-local">
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <label>Automation Action</label>
+          <div class="choice-grid">
+            <label class="choice-card">
+              <input type="radio" name="ba-submit-mode" value="review">
+              <div>
+                <div class="choice-title">Fill &amp; Let Me Click Post</div>
+                <div class="choice-desc">Leaves composer open for your final check</div>
+              </div>
+            </label>
+            <label class="choice-card">
+              <input type="radio" name="ba-submit-mode" value="auto_post" checked>
+              <div>
+                <div class="choice-title">Auto-Click "Post"</div>
+                <div class="choice-desc">Uploads post, closes browser &amp; closes popup</div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <label for="input-ba-modal-caption">Detailed Facebook Caption</label>
+          <textarea id="input-ba-modal-caption" rows="7" placeholder="Detailed caption &amp; hashtags…"></textarea>
+        </div>
+
+        <div id="ba-upload-progress" class="fb-upload-progress hidden">
+          <div class="label-row">
+            <span id="ba-upload-status" class="fb-upload-status">Launching browser…</span>
+          </div>
+          <div class="progress-track">
+            <div id="ba-upload-bar" class="progress-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="btn-cancel-browser-post" class="btn btn-ghost" type="button">Close</button>
+        <div class="modal-footer-right">
+          <button id="btn-confirm-browser-post" class="btn btn-browser-solid" type="button">Start Browser Upload</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- POPUP 6: ADD TO FB-POSTER AUTO-POST QUEUE -->
+  <div id="modal-queue-add" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-queue-add-title">
+    <div class="modal-window modal-md">
+      <div class="modal-header">
+        <div>
+          <h2 id="modal-queue-add-title">Add to Auto-Post Queue (`fb-poster`)</h2>
+          <p class="modal-subtitle">Queues into SQLite with automatic retries, screenshots, and US-timezone scheduling.</p>
+        </div>
+        <button id="btn-close-queue-add" class="icon-close" type="button" aria-label="Close">×</button>
+      </div>
+
+      <div class="summary-content">
+        <div id="queue-add-error" class="alert-box alert-error hidden"></div>
+
+        <div class="config-grid-2">
+          <div class="panel-section">
+            <label for="qa-media-type">Render Media</label>
+            <select id="qa-media-type">
+              <option value="video" selected>10s Static Reel MP4 + Music</option>
+              <option value="photo">2048×2048 HD PNG Photo</option>
+            </select>
+          </div>
+          <div class="panel-section">
+            <label for="qa-post-type">Facebook Destination</label>
+            <select id="qa-post-type">
+              <option value="reel" selected>Business Suite Reel (Create Reel)</option>
+              <option value="photo">Page Feed Photo Post</option>
+              <option value="video">Page Feed Video Post</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="config-grid-2">
+          <div class="panel-section">
+            <label for="qa-schedule-mode">When to Publish</label>
+            <select id="qa-schedule-mode">
+              <option value="next_slot" selected>Next US Eastern Window Slot (+Jitter)</option>
+              <option value="custom">Specific Date &amp; Time</option>
+              <option value="now">As Soon As Possible (Now)</option>
+            </select>
+          </div>
+          <div class="panel-section">
+            <label for="qa-custom-datetime">Custom Time (if selected)</label>
+            <input id="qa-custom-datetime" type="datetime-local" disabled>
+          </div>
+        </div>
+
+        <label class="checkbox-label">
+          <input id="qa-native-schedule" type="checkbox">
+          <span>Also tick Meta Business Suite's built-in <strong>Schedule</strong> inside the Reel UI</span>
+        </label>
+
+        <div class="panel-section">
+          <label for="qa-caption">Facebook Caption</label>
+          <textarea id="qa-caption" rows="5"></textarea>
+        </div>
+
+        <div class="panel-section">
+          <label for="qa-first-comment">Optional First Comment (hashtags or article link)</label>
+          <input id="qa-first-comment" type="text" placeholder="Optional comment posted right after publish…">
+        </div>
+
+        <div id="qa-progress" class="fb-upload-progress hidden">
+          <div class="label-row">
+            <span id="qa-progress-text" class="fb-upload-status">Rendering &amp; adding to queue…</span>
+          </div>
+          <div class="progress-track">
+            <div id="qa-progress-bar" class="progress-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="btn-cancel-queue-add" class="btn btn-ghost" type="button">Cancel</button>
+        <div class="modal-footer-right">
+          <button id="btn-confirm-queue-add" class="btn btn-queue-solid" type="button">Add to Queue</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="/js/canvas.js"></script>
+  <script src="/js/export.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+# Environment & API Keys
+.env
+.env.*
+!.env.example
+
+# Python Virtual Environment & Cache
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Node.js Dependencies & Logs
+node_modules/
+npm-debug.log*
+*.log
+
+# Persistent Facebook Browser Session & Staged Uploads (Never Commit!)
+.browser_profile/
+.browser_uploads/
+
+# Local Runtime State & User Config
+autopost_state.json
+browser_config.json
+country_settings.json
+
+# Loose Exported Media (keep static template images & built-in audio tracked)
+*.mp4
+*.webm
+/*.png
+!static/img/**
+!static/audio/**
+
+# OS Files
+.DS_Store
+Thumbs.db
+Desktop.ini

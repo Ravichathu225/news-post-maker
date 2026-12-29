@@ -1,0 +1,505 @@
+"""Country catalog, country-to-official-language mapping, localized template labels, and persistent country preference."""
+
+from __future__ import annotations
+
+import json
+import logging
+import threading
+from pathlib import Path
+from typing import Any
+
+logger = logging.getLogger(__name__)
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+COUNTRY_SETTINGS_PATH = BASE_DIR / "country_settings.json"
+_settings_lock = threading.RLock()
+
+# Comprehensive country catalog mapping each country to its primary language and localized World News template labels.
+COUNTRIES: list[dict[str, Any]] = [
+    {
+        "code": "us",
+        "name": "United States",
+        "language_code": "en",
+        "language_name": "English",
+        "native_language_name": "English",
+        "locale": "en-US",
+        "bing_mkt": "en-US",
+        "badge_text": "LATEST UPDATE",
+        "verified_label": "VERIFIED UPDATES",
+        "rtl": False,
+    },
+    {
+        "code": "lk",
+        "name": "Sri Lanka",
+        "language_code": "si",
+        "language_name": "Sinhala",
+        "native_language_name": "සිංහල",
+        "locale": "si-LK",
+        "bing_mkt": "en-US",
+        "rss_query": "ශ්‍රී ලංකා පුවත් OR Sri Lanka news",
+        "badge_text": "නවතම පුවත්",
+        "verified_label": "තහවුරු කළ පුවත්",
+        "rtl": False,
+    },
+    {
+        "code": "gb",
+        "name": "United Kingdom",
+        "language_code": "en",
+        "language_name": "English",
+        "native_language_name": "English",
+        "locale": "en-GB",
+        "bing_mkt": "en-GB",
+        "badge_text": "LATEST UPDATE",
+        "verified_label": "VERIFIED UPDATES",
+        "rtl": False,
+    },
+    {
+        "code": "ca",
+        "name": "Canada",
+        "language_code": "en",
+        "language_name": "English",
+        "native_language_name": "English",
+        "locale": "en-CA",
+        "bing_mkt": "en-CA",
+        "badge_text": "LATEST UPDATE",
+        "verified_label": "VERIFIED UPDATES",
+        "rtl": False,
+    },
+    {
+        "code": "au",
+        "name": "Australia",
+        "language_code": "en",
+        "language_name": "English",
+        "native_language_name": "English",
+        "locale": "en-AU",
+        "bing_mkt": "en-AU",
+        "badge_text": "LATEST UPDATE",
+        "verified_label": "VERIFIED UPDATES",
+        "rtl": False,
+    },
+    {
+        "code": "in",
+        "name": "India",
+        "language_code": "hi",
+        "language_name": "Hindi",
+        "native_language_name": "हिन्दी",
+        "locale": "hi-IN",
+        "bing_mkt": "en-IN",
+        "badge_text": "ताज़ा ख़बर",
+        "verified_label": "सत्यापित समाचार",
+        "rtl": False,
+    },
+    {
+        "code": "fr",
+        "name": "France",
+        "language_code": "fr",
+        "language_name": "French",
+        "native_language_name": "Français",
+        "locale": "fr-FR",
+        "bing_mkt": "fr-FR",
+        "badge_text": "DERNIÈRE MINUTE",
+        "verified_label": "INFOS VÉRIFIÉES",
+        "rtl": False,
+    },
+    {
+        "code": "de",
+        "name": "Germany",
+        "language_code": "de",
+        "language_name": "German",
+        "native_language_name": "Deutsch",
+        "locale": "de-DE",
+        "bing_mkt": "de-DE",
+        "badge_text": "AKTUELLE MELDUNG",
+        "verified_label": "GEPRÜFTE NEWS",
+        "rtl": False,
+    },
+    {
+        "code": "es",
+        "name": "Spain",
+        "language_code": "es",
+        "language_name": "Spanish",
+        "native_language_name": "Español",
+        "locale": "es-ES",
+        "bing_mkt": "es-ES",
+        "badge_text": "ÚLTIMA HORA",
+        "verified_label": "NOTICIAS VERIFICADAS",
+        "rtl": False,
+    },
+    {
+        "code": "it",
+        "name": "Italy",
+        "language_code": "it",
+        "language_name": "Italian",
+        "native_language_name": "Italiano",
+        "locale": "it-IT",
+        "bing_mkt": "it-IT",
+        "badge_text": "ULTIMA ORA",
+        "verified_label": "NOTIZIE VERIFICATE",
+        "rtl": False,
+    },
+    {
+        "code": "br",
+        "name": "Brazil",
+        "language_code": "pt",
+        "language_name": "Portuguese",
+        "native_language_name": "Português",
+        "locale": "pt-BR",
+        "bing_mkt": "pt-BR",
+        "badge_text": "ÚLTIMA HORA",
+        "verified_label": "NOTÍCIAS VERIFICADAS",
+        "rtl": False,
+    },
+    {
+        "code": "pt",
+        "name": "Portugal",
+        "language_code": "pt",
+        "language_name": "Portuguese",
+        "native_language_name": "Português",
+        "locale": "pt-PT",
+        "bing_mkt": "pt-PT",
+        "badge_text": "ÚLTIMA HORA",
+        "verified_label": "NOTÍCIAS VERIFICADAS",
+        "rtl": False,
+    },
+    {
+        "code": "mx",
+        "name": "Mexico",
+        "language_code": "es",
+        "language_name": "Spanish",
+        "native_language_name": "Español",
+        "locale": "es-MX",
+        "bing_mkt": "es-MX",
+        "badge_text": "ÚLTIMA HORA",
+        "verified_label": "NOTICIAS VERIFICADAS",
+        "rtl": False,
+    },
+    {
+        "code": "ar",
+        "name": "Argentina",
+        "language_code": "es",
+        "language_name": "Spanish",
+        "native_language_name": "Español",
+        "locale": "es-AR",
+        "bing_mkt": "es-AR",
+        "badge_text": "ÚLTIMA HORA",
+        "verified_label": "NOTICIAS VERIFICADAS",
+        "rtl": False,
+    },
+    {
+        "code": "jp",
+        "name": "Japan",
+        "language_code": "ja",
+        "language_name": "Japanese",
+        "native_language_name": "日本語",
+        "locale": "ja-JP",
+        "bing_mkt": "ja-JP",
+        "badge_text": "最新ニュース",
+        "verified_label": "確認済みニュース",
+        "rtl": False,
+    },
+    {
+        "code": "kr",
+        "name": "South Korea",
+        "language_code": "ko",
+        "language_name": "Korean",
+        "native_language_name": "한국어",
+        "locale": "ko-KR",
+        "bing_mkt": "ko-KR",
+        "badge_text": "최신 뉴스",
+        "verified_label": "검증된 뉴스",
+        "rtl": False,
+    },
+    {
+        "code": "cn",
+        "name": "China",
+        "language_code": "zh",
+        "language_name": "Simplified Chinese",
+        "native_language_name": "简体中文",
+        "locale": "zh-CN",
+        "bing_mkt": "zh-CN",
+        "badge_text": "最新消息",
+        "verified_label": "权威资讯",
+        "rtl": False,
+    },
+    {
+        "code": "ae",
+        "name": "United Arab Emirates",
+        "language_code": "ar",
+        "language_name": "Arabic",
+        "native_language_name": "العربية",
+        "locale": "ar-AE",
+        "bing_mkt": "en-US",
+        "rss_query": "أخبار الإمارات OR UAE news",
+        "badge_text": "آخر التطورات",
+        "verified_label": "أخبار موثقة",
+        "rtl": True,
+    },
+    {
+        "code": "sa",
+        "name": "Saudi Arabia",
+        "language_code": "ar",
+        "language_name": "Arabic",
+        "native_language_name": "العربية",
+        "locale": "ar-SA",
+        "bing_mkt": "en-US",
+        "rss_query": "أخبار السعودية OR Saudi Arabia news",
+        "badge_text": "آخر التطورات",
+        "verified_label": "أخبار موثقة",
+        "rtl": True,
+    },
+    {
+        "code": "ru",
+        "name": "Russia",
+        "language_code": "ru",
+        "language_name": "Russian",
+        "native_language_name": "Русский",
+        "locale": "ru-RU",
+        "bing_mkt": "ru-RU",
+        "badge_text": "СРОЧНЫЕ НОВОСТИ",
+        "verified_label": "ПРОВЕРЕННЫЕ НОВОСТИ",
+        "rtl": False,
+    },
+    {
+        "code": "tr",
+        "name": "Turkey",
+        "language_code": "tr",
+        "language_name": "Turkish",
+        "native_language_name": "Türkçe",
+        "locale": "tr-TR",
+        "bing_mkt": "tr-TR",
+        "badge_text": "SON DAKİKA",
+        "verified_label": "DOĞRULANMIŞ HABER",
+        "rtl": False,
+    },
+    {
+        "code": "id",
+        "name": "Indonesia",
+        "language_code": "id",
+        "language_name": "Indonesian",
+        "native_language_name": "Bahasa Indonesia",
+        "locale": "id-ID",
+        "bing_mkt": "en-US",
+        "rss_query": "berita Indonesia terkini OR Indonesia news",
+        "badge_text": "BERITA TERBARU",
+        "verified_label": "BERITA TERVERIFIKASI",
+        "rtl": False,
+    },
+    {
+        "code": "my",
+        "name": "Malaysia",
+        "language_code": "ms",
+        "language_name": "Malay",
+        "native_language_name": "Bahasa Melayu",
+        "locale": "ms-MY",
+        "bing_mkt": "en-MY",
+        "rss_query": "berita Malaysia OR Malaysia news",
+        "badge_text": "TERKINI",
+        "verified_label": "BERITA DISAHKAN",
+        "rtl": False,
+    },
+    {
+        "code": "sg",
+        "name": "Singapore",
+        "language_code": "en",
+        "language_name": "English",
+        "native_language_name": "English",
+        "locale": "en-SG",
+        "bing_mkt": "en-SG",
+        "badge_text": "LATEST UPDATE",
+        "verified_label": "VERIFIED UPDATES",
+        "rtl": False,
+    },
+    {
+        "code": "th",
+        "name": "Thailand",
+        "language_code": "th",
+        "language_name": "Thai",
+        "native_language_name": "ไทย",
+        "locale": "th-TH",
+        "bing_mkt": "en-US",
+        "rss_query": "ข่าวประเทศไทย OR Thailand news",
+        "badge_text": "อัปเดตล่าสุด",
+        "verified_label": "ข่าวที่ตรวจสอบแล้ว",
+        "rtl": False,
+    },
+    {
+        "code": "vn",
+        "name": "Vietnam",
+        "language_code": "vi",
+        "language_name": "Vietnamese",
+        "native_language_name": "Tiếng Việt",
+        "locale": "vi-VN",
+        "bing_mkt": "en-US",
+        "rss_query": "tin tức Việt Nam OR Vietnam news",
+        "badge_text": "TIN MỚI NHẤT",
+        "verified_label": "TIN ĐÃ XÁC MINH",
+        "rtl": False,
+    },
+    {
+        "code": "ph",
+        "name": "Philippines",
+        "language_code": "tl",
+        "language_name": "Filipino (Tagalog)",
+        "native_language_name": "Filipino",
+        "locale": "fil-PH",
+        "bing_mkt": "en-PH",
+        "rss_query": "balita Pilipinas OR Philippines news",
+        "badge_text": "PINAKABAGONG BALITA",
+        "verified_label": "BERIPIKADONG BALITA",
+        "rtl": False,
+    },
+    {
+        "code": "pk",
+        "name": "Pakistan",
+        "language_code": "ur",
+        "language_name": "Urdu",
+        "native_language_name": "اردو",
+        "locale": "ur-PK",
+        "bing_mkt": "en-US",
+        "rss_query": "پاکستان خبریں OR Pakistan news",
+        "badge_text": "تازہ ترین اپڈیٹ",
+        "verified_label": "تصدیق شدہ خبریں",
+        "rtl": True,
+    },
+    {
+        "code": "bd",
+        "name": "Bangladesh",
+        "language_code": "bn",
+        "language_name": "Bengali",
+        "native_language_name": "বাংলা",
+        "locale": "bn-BD",
+        "bing_mkt": "en-US",
+        "rss_query": "বাংলাদেশ সংবাদ OR Bangladesh news",
+        "badge_text": "সর্বশেষ আপডেট",
+        "verified_label": "যাচাইকৃত সংবাদ",
+        "rtl": False,
+    },
+    {
+        "code": "np",
+        "name": "Nepal",
+        "language_code": "ne",
+        "language_name": "Nepali",
+        "native_language_name": "नेपाली",
+        "locale": "ne-NP",
+        "bing_mkt": "en-US",
+        "rss_query": "नेपाल समाचार OR Nepal news",
+        "badge_text": "ताजा अपडेट",
+        "verified_label": "प्रमाणित समाचार",
+        "rtl": False,
+    },
+    {
+        "code": "nl",
+        "name": "Netherlands",
+        "language_code": "nl",
+        "language_name": "Dutch",
+        "native_language_name": "Nederlands",
+        "locale": "nl-NL",
+        "bing_mkt": "nl-NL",
+        "badge_text": "LAATSTE NIEUWS",
+        "verified_label": "GEVERIFIEERD NIEUWS",
+        "rtl": False,
+    },
+    {
+        "code": "pl",
+        "name": "Poland",
+        "language_code": "pl",
+        "language_name": "Polish",
+        "native_language_name": "Polski",
+        "locale": "pl-PL",
+        "bing_mkt": "pl-PL",
+        "badge_text": "NAJNOWSZE INFORMACJE",
+        "verified_label": "ZWERYFIKOWANE WIADOMOŚCI",
+        "rtl": False,
+    },
+    {
+        "code": "se",
+        "name": "Sweden",
+        "language_code": "sv",
+        "language_name": "Swedish",
+        "native_language_name": "Svenska",
+        "locale": "sv-SE",
+        "bing_mkt": "sv-SE",
+        "badge_text": "SENASTE NYTT",
+        "verified_label": "VERIFIERADE NYHETER",
+        "rtl": False,
+    },
+    {
+        "code": "za",
+        "name": "South Africa",
+        "language_code": "en",
+        "language_name": "English",
+        "native_language_name": "English",
+        "locale": "en-ZA",
+        "bing_mkt": "en-ZA",
+        "badge_text": "LATEST UPDATE",
+        "verified_label": "VERIFIED UPDATES",
+        "rtl": False,
+    },
+    {
+        "code": "ng",
+        "name": "Nigeria",
+        "language_code": "en",
+        "language_name": "English",
+        "native_language_name": "English",
+        "locale": "en-NG",
+        "bing_mkt": "en-US",
+        "rss_query": "Nigeria news",
+        "badge_text": "LATEST UPDATE",
+        "verified_label": "VERIFIED UPDATES",
+        "rtl": False,
+    },
+]
+
+_COUNTRY_BY_CODE: dict[str, dict[str, Any]] = {c["code"]: c for c in COUNTRIES}
+
+
+def list_countries() -> list[dict[str, Any]]:
+    return [dict(c) for c in COUNTRIES]
+
+
+def get_country_profile(country_code: str | None) -> dict[str, Any]:
+    code = (country_code or "").strip().lower()
+    if code in _COUNTRY_BY_CODE:
+        return dict(_COUNTRY_BY_CODE[code])
+    return dict(_COUNTRY_BY_CODE["us"])
+
+
+def load_saved_country_code() -> str:
+    """Load the user's persisted country code from country_settings.json (default 'us')."""
+    with _settings_lock:
+        if COUNTRY_SETTINGS_PATH.exists():
+            try:
+                raw = json.loads(COUNTRY_SETTINGS_PATH.read_text(encoding="utf-8"))
+                code = str((raw or {}).get("country_code") or "").strip().lower()
+                if code in _COUNTRY_BY_CODE:
+                    return code
+            except (OSError, ValueError) as exc:
+                logger.warning("Could not read country_settings.json: %s", exc)
+        return "us"
+
+
+def get_saved_country_profile() -> dict[str, Any]:
+    return get_country_profile(load_saved_country_code())
+
+
+def save_country_preference(country_code: str) -> dict[str, Any]:
+    """Validate and save the chosen country code to country_settings.json."""
+    clean = (country_code or "").strip().lower()
+    if clean not in _COUNTRY_BY_CODE:
+        raise ValueError(f"Unsupported country code '{country_code}'.")
+    profile = dict(_COUNTRY_BY_CODE[clean])
+    with _settings_lock:
+        COUNTRY_SETTINGS_PATH.write_text(
+            json.dumps(
+                {
+                    "country_code": profile["code"],
+                    "country_name": profile["name"],
+                    "language_code": profile["language_code"],
+                    "language_name": profile["language_name"],
+                },
+                indent=2,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+    return profile

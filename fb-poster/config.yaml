@@ -1,0 +1,59 @@
+# fb-poster Configuration
+timezone: America/New_York
+
+limits:
+  max_posts_per_day: 6
+  max_posts_per_hour: 2
+  min_gap_minutes: 60
+  jitter_minutes: 8
+
+retries:
+  max_attempts: 3
+  backoff_minutes: [2, 10, 30]
+
+mode:
+  publisher: puppeteer        # puppeteer | graph_api
+  dry_run: false              # true = run entire composer flow, screenshot, and stop before final click
+  require_approval: false     # true = fill composer and leave browser open waiting for human click
+  use_native_fb_schedule: false  # true = also use Meta Business Suite's UI Schedule option
+
+browser:
+  channel: chrome             # chrome | msedge
+  headless: false             # headful Chrome is safer against automated flags
+  keep_open_after_post: false
+  viewport:
+    width: 1366
+    height: 900
+  locale: en-US
+  upload_timeout_sec: 240
+
+watcher:
+  enabled: true
+  inbox_dir: ./content/inbox
+  ready_dir: ./content/ready
+  done_dir: ./content/done
+  default_page: main
+  default_type: auto          # auto (reel for .mp4, photo for .png/.jpg, text for .txt)
+
+caption_templates:
+  default: "{caption}"
+  hashtag_sets:
+    us_news:
+      - ["#newsfeed", "#news", "#trending", "#usnews", "#breakingnews"]
+      - ["#newsfeed", "#news", "#trending", "#unitedstates", "#dailynews"]
+
+pages:
+  - key: main
+    name: "PulseWire News"
+    url: "https://www.facebook.com/profile.php?id=1520361057826293"
+    business_suite_url: "https://business.facebook.com/latest/home?asset_id=1520361057826293"
+    asset_id: "1520361057826293"
+    # Shares your existing logged-in session from news-post-maker so you stay signed in
+    profile_dir: ../news-post-maker/.browser_profile
+    windows: ["09:00", "13:00", "18:00", "21:00"]
+    default_hashtags: ["#newsfeed", "#news", "#trending", "#usnews", "#breakingnews"]
+
+notify:
+  on_success: true
+  on_failure: true
+  on_checkpoint: true

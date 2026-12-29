@@ -1,0 +1,3 @@
+{
+  "python.defaultInterpreterPath": "${workspaceFolder}/news-post-maker/venv/Scripts/python.exe"
+}

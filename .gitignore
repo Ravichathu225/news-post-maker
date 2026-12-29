@@ -1,0 +1,66 @@
+# Environment & Secrets
+.env
+.env.*
+!**/.env.example
+
+# Python Virtual Environments & Bytecode
+venv/
+.venv/
+**/venv/
+**/.venv/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+
+# Node.js Dependencies & Logs
+node_modules/
+**/node_modules/
+npm-debug.log*
+logs/
+**/logs/
+*.log
+
+# Persistent Browser Login Sessions & Cookies (Never Commit!)
+.browser_profile/
+**/.browser_profile/
+profiles/
+**/profiles/
+cookies/
+**/cookies/
+.cdp_session.json
+
+# Runtime State, Local Config & Staged Uploads
+.browser_uploads/
+**/.browser_uploads/
+news-post-maker/autopost_state.json
+news-post-maker/browser_config.json
+news-post-maker/country_settings.json
+autopost_state.json
+browser_config.json
+country_settings.json
+
+# fb-poster Queue Database, Screenshots & Watch Folders
+fb-poster/screenshots/
+screenshots/
+fb-poster/data/*.db
+fb-poster/data/*.db-shm
+fb-poster/data/*.db-wal
+fb-poster/data/worker.pid
+fb-poster/content/inbox/*
+fb-poster/content/ready/*
+fb-poster/content/done/*
+!fb-poster/content/inbox/.gitkeep
+!fb-poster/content/ready/.gitkeep
+!fb-poster/content/done/.gitkeep
+
+# Temporary / Exported Media (keep static template & audio assets tracked)
+*.mp4
+*.webm
+!**/static/img/**
+!**/static/audio/**
+
+# OS & Editor Files
+.DS_Store
+Thumbs.db
+Desktop.ini

@@ -1,0 +1,26 @@
+{
+  "name": "fb-poster",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Facebook Page Post & Reel Upload Automation (Queue, US-Timezone Scheduler, Watch Folder, Puppeteer + Graph API)",
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.js",
+    "cli": "node src/cli.js",
+    "login": "node src/cli.js login",
+    "list": "node src/cli.js list",
+    "run-now": "node src/cli.js run-now",
+    "pause": "node src/cli.js pause",
+    "resume": "node src/cli.js resume",
+    "health": "node src/cli.js health-check"
+  },
+  "dependencies": {
+    "chokidar": "^4.0.3",
+    "dotenv": "^16.4.7",
+    "luxon": "^3.5.0",
+    "node-cron": "^3.0.3",
+    "pino": "^9.6.0",
+    "puppeteer-core": "^24.0.0",
+    "yaml": "^2.7.0"
+  }
+}
