@@ -42,6 +42,39 @@ An end-to-end AI news graphics studio and autonomous Facebook Page Reel publishe
 
 ---
 
+## Clone & Pull from GitHub
+
+### 1. First-Time Download (Clone)
+To download the project onto a new PC or server:
+
+```bash
+git clone https://github.com/Ravichathu225/news-post-maker.git
+cd news-post-maker
+```
+
+*(Using GitHub CLI: `gh repo clone Ravichathu225/news-post-maker`)*
+
+### 2. Pull Latest Updates (Existing Copy)
+To fetch and apply the newest changes from GitHub onto a machine that already has the project:
+
+```bash
+git pull origin main
+```
+
+After pulling updates:
+- **Windows:** Run `setup.bat` if new Python/Node packages were added, then restart the app with `run.bat`.
+- **Linux / macOS:** Run `./setup.sh`, then restart with `./run.sh`.
+- Your local `.env` API keys, `.browser_profile/` Facebook login session, and saved settings (`country_settings.json`, `browser_config.json`, `autopost_state.json`) are gitignored and will **not** be overwritten when you pull.
+
+If you have local file edits blocking a pull, stash them first:
+```bash
+git stash
+git pull origin main
+git stash pop
+```
+
+---
+
 ## Quick Start
 
 ### Windows (One-Click)
