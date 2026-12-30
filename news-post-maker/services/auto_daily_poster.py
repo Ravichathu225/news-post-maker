@@ -330,11 +330,32 @@ def _render_post_png_pillow_fallback(
     draw.rectangle([box_x - 3, box_y - 3, box_x + box_w + 3, box_y + box_h + 3], outline=(255, 255, 255), width=5)
 
     bold_font_path = next(
-        (p for p in ["C:/Windows/Fonts/arialbd.ttf", "C:/Windows/Fonts/segoeuib.ttf", "C:/Windows/Fonts/impact.ttf"] if Path(p).exists()),
+        (
+            p
+            for p in [
+                "C:/Windows/Fonts/arialbd.ttf",
+                "C:/Windows/Fonts/segoeuib.ttf",
+                "C:/Windows/Fonts/impact.ttf",
+                "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",
+                "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+                "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+            ]
+            if Path(p).exists()
+        ),
         None,
     )
     reg_font_path = next(
-        (p for p in ["C:/Windows/Fonts/segoeuib.ttf", "C:/Windows/Fonts/segoeui.ttf"] if Path(p).exists()),
+        (
+            p
+            for p in [
+                "C:/Windows/Fonts/segoeuib.ttf",
+                "C:/Windows/Fonts/segoeui.ttf",
+                "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
+                "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+                "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+            ]
+            if Path(p).exists()
+        ),
         None,
     )
     h_font = ImageFont.truetype(bold_font_path, 96) if bold_font_path else ImageFont.load_default()

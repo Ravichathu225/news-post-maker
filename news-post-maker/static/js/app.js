@@ -67,7 +67,14 @@
     sessionStatusTitle: document.getElementById("session-status-title"),
     sessionStatusSub: document.getElementById("session-status-sub"),
     btnLaunchLoginBrowser: document.getElementById("btn-launch-login-browser"),
+    btnToggleCookieImport: document.getElementById("btn-toggle-cookie-import"),
+    btnExportCookies: document.getElementById("btn-export-cookies"),
     btnResetBrowserProfile: document.getElementById("btn-reset-browser-profile"),
+    cookieImportPanel: document.getElementById("cookie-import-panel"),
+    inputCookieFile: document.getElementById("input-cookie-file"),
+    inputFbCookiesJson: document.getElementById("input-fb-cookies-json"),
+    btnCancelCookieImport: document.getElementById("btn-cancel-cookie-import"),
+    btnConfirmCookieImport: document.getElementById("btn-confirm-cookie-import"),
     cfgTargetSurface: document.getElementById("cfg-target-surface"),
     cfgPageName: document.getElementById("cfg-page-name"),
     cfgPageUrlWrap: document.getElementById("cfg-page-url-wrap"),
@@ -1680,6 +1687,9 @@
       });
       const data = await resp.json();
       if (!resp.ok) {
+        if (data.code === "headless_server_use_cookies" && dom.cookieImportPanel) {
+          dom.cookieImportPanel.classList.remove("hidden");
+        }
         throw new Error(data.error || "Failed to open login browser.");
       }
       if (data.status) {
@@ -1697,6 +1707,83 @@
     } finally {
       dom.btnLaunchLoginBrowser.disabled = false;
       dom.btnLaunchLoginBrowser.textContent = "Open Browser & Sign In";
+    }
+  }
+
+  async function handleImportCookies() {
+    const raw = (dom.inputFbCookiesJson && dom.inputFbCookiesJson.value || "").trim();
+    if (!raw) {
+      showToast("Paste your Facebook cookies JSON array first.");
+      return;
+    }
+    dom.browserConfigAlert.classList.add("hidden");
+    dom.btnConfirmCookieImport.disabled = true;
+    dom.btnConfirmCookieImport.textContent = "Verifying in Headless Chrome…";
+
+    try {
+      const resp = await fetch("/api/fb/browser/import-cookies", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          cookies: raw,
+          config: readBrowserConfigFormPayload(),
+        }),
+      });
+      const data = await resp.json();
+      if (!resp.ok) {
+        throw new Error(data.error || "Failed to import cookies.");
+      }
+      if (data.status) {
+        updateBrowserAutomationUI(data.status);
+      }
+      dom.inputFbCookiesJson.value = "";
+      dom.cookieImportPanel.classList.add("hidden");
+      dom.browserConfigAlert.textContent =
+        data.message || "Facebook session cookies imported and verified!";
+      dom.browserConfigAlert.className = "alert-box";
+      dom.browserConfigAlert.classList.remove("hidden");
+      showToast("Facebook session cookies imported & verified!", 4500);
+    } catch (err) {
+      dom.browserConfigAlert.textContent = err.message || "Cookie import failed.";
+      dom.browserConfigAlert.className = "alert-box alert-error";
+      dom.browserConfigAlert.classList.remove("hidden");
+    } finally {
+      dom.btnConfirmCookieImport.disabled = false;
+      dom.btnConfirmCookieImport.textContent = "Verify & Save Session Cookies";
+    }
+  }
+
+  async function handleExportCookies() {
+    if (dom.btnExportCookies) {
+      dom.btnExportCookies.disabled = true;
+      dom.btnExportCookies.textContent = "Exporting…";
+    }
+    try {
+      const resp = await fetch("/api/fb/browser/export-cookies");
+      const data = await resp.json();
+      if (!resp.ok) {
+        throw new Error(data.error || "Could not export session cookies.");
+      }
+      const jsonStr = JSON.stringify(data.cookies || [], null, 2);
+      const blob = new Blob([jsonStr], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "fb-session-cookies.json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      showToast(`Exported ${data.count} Facebook cookies to fb-session-cookies.json!`);
+    } catch (err) {
+      dom.browserConfigAlert.textContent = err.message || "Could not export cookies.";
+      dom.browserConfigAlert.className = "alert-box alert-error";
+      dom.browserConfigAlert.classList.remove("hidden");
+    } finally {
+      if (dom.btnExportCookies) {
+        dom.btnExportCookies.disabled = false;
+        dom.btnExportCookies.textContent = "Export Cookies";
+      }
     }
   }
 
@@ -2546,6 +2633,35 @@
   dom.btnBackFromConfig.addEventListener("click", closeBrowserConfigScreen);
   dom.btnSaveBrowserConfig.addEventListener("click", handleSaveBrowserConfig);
   dom.btnLaunchLoginBrowser.addEventListener("click", handleLaunchLoginBrowser);
+  if (dom.btnToggleCookieImport && dom.cookieImportPanel) {
+    dom.btnToggleCookieImport.addEventListener("click", () => {
+      dom.cookieImportPanel.classList.toggle("hidden");
+    });
+  }
+  if (dom.btnCancelCookieImport && dom.cookieImportPanel) {
+    dom.btnCancelCookieImport.addEventListener("click", () => {
+      dom.cookieImportPanel.classList.add("hidden");
+    });
+  }
+  if (dom.btnConfirmCookieImport) {
+    dom.btnConfirmCookieImport.addEventListener("click", handleImportCookies);
+  }
+  if (dom.btnExportCookies) {
+    dom.btnExportCookies.addEventListener("click", handleExportCookies);
+  }
+  if (dom.inputCookieFile && dom.inputFbCookiesJson) {
+    dom.inputCookieFile.addEventListener("change", async () => {
+      const f = dom.inputCookieFile.files && dom.inputCookieFile.files[0];
+      if (!f) return;
+      try {
+        dom.inputFbCookiesJson.value = await f.text();
+        showToast(`Loaded ${f.name} — click 'Verify & Save Session Cookies'.`);
+      } catch (_) {
+        showToast("Could not read cookie JSON file.");
+      }
+      dom.inputCookieFile.value = "";
+    });
+  }
   dom.btnResetBrowserProfile.addEventListener("click", handleResetBrowserProfile);
   dom.cfgTargetSurface.addEventListener("change", () => {
     dom.cfgPageUrlWrap.style.opacity =

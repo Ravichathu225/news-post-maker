@@ -3,36 +3,100 @@
  * realistic viewport, and hung-process watchdog cleanup (Features A1, G5, H3, H5).
  */
 
-import { execSync, spawn } from "node:child_process";
+import { execFileSync, execSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import net from "node:net";
+import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import puppeteer from "puppeteer-core";
 import { loadConfig } from "../config.js";
 import { sleep } from "../utils/sleep.js";
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const WORKSPACE_DIR = path.resolve(__dirname, "..", "..", "..");
+
+function findDownloadedChromeInDir(dirPath) {
+  try {
+    if (!dirPath || !fs.existsSync(dirPath)) return "";
+    const binNames = process.platform === "win32" ? new Set(["chrome.exe"]) : new Set(["chrome", "chromium"]);
+    const stack = [dirPath];
+    while (stack.length > 0) {
+      const cur = stack.pop();
+      const entries = fs.readdirSync(cur, { withFileTypes: true });
+      for (const ent of entries) {
+        const full = path.join(cur, ent.name);
+        if (ent.isDirectory()) stack.push(full);
+        else if (ent.isFile() && binNames.has(ent.name)) return full;
+      }
+    }
+  } catch {}
+  return "";
+}
+
 export function findBrowserExecutable(channel = "chrome") {
-  const pf = process.env["ProgramFiles"] || "C:\\Program Files";
-  const pfx86 = process.env["ProgramFiles(x86)"] || "C:\\Program Files (x86)";
-  const localApp = process.env["LOCALAPPDATA"] || "";
-
-  const chromePaths = [
-    path.join(pf, "Google", "Chrome", "Application", "chrome.exe"),
-    path.join(pfx86, "Google", "Chrome", "Application", "chrome.exe"),
-    localApp ? path.join(localApp, "Google", "Chrome", "Application", "chrome.exe") : "",
-  ].filter(Boolean);
-
-  const edgePaths = [
-    path.join(pfx86, "Microsoft", "Edge", "Application", "msedge.exe"),
-    path.join(pf, "Microsoft", "Edge", "Application", "msedge.exe"),
-    localApp ? path.join(localApp, "Microsoft", "Edge", "Application", "msedge.exe") : "",
-  ].filter(Boolean);
-
-  const ordered = channel === "msedge" ? [...edgePaths, ...chromePaths] : [...chromePaths, ...edgePaths];
-  for (const p of ordered) {
-    if (fs.existsSync(p)) return p;
+  for (const envKey of ["CHROME_PATH", "PUPPETEER_EXECUTABLE_PATH", "GOOGLE_CHROME_BIN"]) {
+    const val = (process.env[envKey] || "").trim();
+    if (val && fs.existsSync(val)) return val;
   }
-  throw new Error("Could not find installed Google Chrome or Microsoft Edge on this machine.");
+
+  if (process.platform === "win32") {
+    const pf = process.env["ProgramFiles"] || "C:\\Program Files";
+    const pfx86 = process.env["ProgramFiles(x86)"] || "C:\\Program Files (x86)";
+    const localApp = process.env["LOCALAPPDATA"] || "";
+
+    const chromePaths = [
+      path.join(pf, "Google", "Chrome", "Application", "chrome.exe"),
+      path.join(pfx86, "Google", "Chrome", "Application", "chrome.exe"),
+      localApp ? path.join(localApp, "Google", "Chrome", "Application", "chrome.exe") : "",
+    ].filter(Boolean);
+
+    const edgePaths = [
+      path.join(pfx86, "Microsoft", "Edge", "Application", "msedge.exe"),
+      path.join(pf, "Microsoft", "Edge", "Application", "msedge.exe"),
+      localApp ? path.join(localApp, "Microsoft", "Edge", "Application", "msedge.exe") : "",
+    ].filter(Boolean);
+
+    const ordered = channel === "msedge" ? [...edgePaths, ...chromePaths] : [...chromePaths, ...edgePaths];
+    for (const p of ordered) {
+      if (fs.existsSync(p)) return p;
+    }
+  } else if (process.platform === "darwin") {
+    for (const p of [
+      "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+      "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+    ]) {
+      if (fs.existsSync(p)) return p;
+    }
+  } else {
+    const linuxChrome = [
+      "/usr/bin/google-chrome-stable",
+      "/usr/bin/google-chrome",
+      "/opt/google/chrome/google-chrome",
+      "/usr/bin/chromium",
+      "/usr/bin/chromium-browser",
+      "/snap/bin/chromium",
+    ];
+    const linuxEdge = ["/usr/bin/microsoft-edge-stable", "/usr/bin/microsoft-edge"];
+    const ordered = channel === "msedge" ? [...linuxEdge, ...linuxChrome] : [...linuxChrome, ...linuxEdge];
+    for (const p of ordered) {
+      if (fs.existsSync(p)) return p;
+    }
+    for (const cmd of ["google-chrome-stable", "google-chrome", "chromium", "chromium-browser"]) {
+      try {
+        const found = execFileSync("which", [cmd], { encoding: "utf-8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+        if (found && fs.existsSync(found)) return found;
+      } catch {}
+    }
+  }
+
+  const localDl =
+    findDownloadedChromeInDir(path.join(WORKSPACE_DIR, "news-post-maker", ".chrome")) ||
+    findDownloadedChromeInDir(path.join(os.homedir(), ".cache", "puppeteer"));
+  if (localDl) return localDl;
+
+  throw new Error("Could not find Chrome/Chromium on this machine. Run ./setup.sh to install Google Chrome.");
 }
 
 function getFreePort() {
@@ -71,7 +135,8 @@ function readSessionMeta(profileDir) {
 export async function launchOrConnectBrowser({ profileDir, forceHeadful = false }) {
   const cfg = loadConfig();
   const channel = cfg.browser?.channel || "chrome";
-  const headless = forceHeadful ? false : Boolean(cfg.browser?.headless);
+  const hasDisplay = process.platform !== "linux" || Boolean(process.env.DISPLAY || process.env.WAYLAND_DISPLAY);
+  const headless = !hasDisplay ? true : forceHeadful ? false : Boolean(cfg.browser?.headless);
   const vp = cfg.browser?.viewport || { width: 1366, height: 900 };
   const locale = cfg.browser?.locale || "en-US";
 
@@ -108,6 +173,9 @@ export async function launchOrConnectBrowser({ profileDir, forceHeadful = false 
     "--disable-blink-features=AutomationControlled",
     `--window-size=${vp.width},${vp.height}`,
   ];
+  if (process.platform === "linux") {
+    args.push("--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage", "--disable-gpu");
+  }
   if (headless) {
     args.push("--headless=new");
   }

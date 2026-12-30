@@ -12,11 +12,17 @@
  *   7. Pause for user review or click final bottom-right "Schedule" / "Share" button
  */
 
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import net from "node:net";
+import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import puppeteer from "puppeteer-core";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const APP_ROOT_DIR = path.resolve(__dirname, "..");
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -93,31 +99,110 @@ class AutomationError extends Error {
   }
 }
 
+function findDownloadedChromeInDir(dirPath) {
+  try {
+    if (!dirPath || !fs.existsSync(dirPath)) return "";
+    const binNames = process.platform === "win32" ? new Set(["chrome.exe"]) : new Set(["chrome", "chromium"]);
+    const stack = [dirPath];
+    while (stack.length > 0) {
+      const cur = stack.pop();
+      const entries = fs.readdirSync(cur, { withFileTypes: true });
+      for (const ent of entries) {
+        const full = path.join(cur, ent.name);
+        if (ent.isDirectory()) {
+          stack.push(full);
+        } else if (ent.isFile() && binNames.has(ent.name)) {
+          return full;
+        }
+      }
+    }
+  } catch {}
+  return "";
+}
+
+function hasGuiDisplay() {
+  if (process.platform !== "linux") return true;
+  return Boolean(process.env.DISPLAY || process.env.WAYLAND_DISPLAY);
+}
+
 function findBrowserExecutable(channel) {
-  const pf = process.env["ProgramFiles"] || "C:\\Program Files";
-  const pfx86 = process.env["ProgramFiles(x86)"] || "C:\\Program Files (x86)";
-  const localApp = process.env["LOCALAPPDATA"] || "";
-
-  const chromePaths = [
-    path.join(pf, "Google", "Chrome", "Application", "chrome.exe"),
-    path.join(pfx86, "Google", "Chrome", "Application", "chrome.exe"),
-    localApp ? path.join(localApp, "Google", "Chrome", "Application", "chrome.exe") : "",
-  ].filter(Boolean);
-
-  const edgePaths = [
-    path.join(pfx86, "Microsoft", "Edge", "Application", "msedge.exe"),
-    path.join(pf, "Microsoft", "Edge", "Application", "msedge.exe"),
-    localApp ? path.join(localApp, "Microsoft", "Edge", "Application", "msedge.exe") : "",
-  ].filter(Boolean);
-
-  const ordered = channel === "msedge" ? [...edgePaths, ...chromePaths] : [...chromePaths, ...edgePaths];
-  for (const p of ordered) {
-    if (fs.existsSync(p)) return p;
+  // 1. Explicit environment variable override
+  for (const envKey of ["CHROME_PATH", "PUPPETEER_EXECUTABLE_PATH", "GOOGLE_CHROME_BIN"]) {
+    const val = (process.env[envKey] || "").trim();
+    if (val && fs.existsSync(val)) return val;
   }
-  throw new AutomationError(
-    "Could not find installed Google Chrome or Microsoft Edge on this PC.",
-    "browser_not_found"
-  );
+
+  // 2. OS-specific standard paths
+  if (process.platform === "win32") {
+    const pf = process.env["ProgramFiles"] || "C:\\Program Files";
+    const pfx86 = process.env["ProgramFiles(x86)"] || "C:\\Program Files (x86)";
+    const localApp = process.env["LOCALAPPDATA"] || "";
+
+    const chromePaths = [
+      path.join(pf, "Google", "Chrome", "Application", "chrome.exe"),
+      path.join(pfx86, "Google", "Chrome", "Application", "chrome.exe"),
+      localApp ? path.join(localApp, "Google", "Chrome", "Application", "chrome.exe") : "",
+    ].filter(Boolean);
+
+    const edgePaths = [
+      path.join(pfx86, "Microsoft", "Edge", "Application", "msedge.exe"),
+      path.join(pf, "Microsoft", "Edge", "Application", "msedge.exe"),
+      localApp ? path.join(localApp, "Microsoft", "Edge", "Application", "msedge.exe") : "",
+    ].filter(Boolean);
+
+    const ordered = channel === "msedge" ? [...edgePaths, ...chromePaths] : [...chromePaths, ...edgePaths];
+    for (const p of ordered) {
+      if (fs.existsSync(p)) return p;
+    }
+  } else if (process.platform === "darwin") {
+    const macChrome = ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"];
+    const macEdge = ["/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge"];
+    const ordered = channel === "msedge" ? [...macEdge, ...macChrome] : [...macChrome, ...macEdge];
+    for (const p of ordered) {
+      if (fs.existsSync(p)) return p;
+    }
+  } else {
+    // Linux Server (Debian, Ubuntu, RHEL, CentOS, Arch, Snap, etc.)
+    const linuxChrome = [
+      "/usr/bin/google-chrome-stable",
+      "/usr/bin/google-chrome",
+      "/opt/google/chrome/google-chrome",
+      "/usr/bin/chromium",
+      "/usr/bin/chromium-browser",
+      "/snap/bin/chromium",
+      "/usr/local/bin/google-chrome",
+      "/usr/local/bin/chromium",
+    ];
+    const linuxEdge = [
+      "/usr/bin/microsoft-edge-stable",
+      "/usr/bin/microsoft-edge",
+      "/opt/microsoft/msedge/msedge",
+    ];
+    const ordered = channel === "msedge" ? [...linuxEdge, ...linuxChrome] : [...linuxChrome, ...linuxEdge];
+    for (const p of ordered) {
+      if (fs.existsSync(p)) return p;
+    }
+
+    // Also check PATH via `which`
+    for (const cmd of ["google-chrome-stable", "google-chrome", "chromium", "chromium-browser", "microsoft-edge"]) {
+      try {
+        const found = execFileSync("which", [cmd], { encoding: "utf-8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+        if (found && fs.existsSync(found)) return found;
+      } catch {}
+    }
+  }
+
+  // 3. Standalone Chrome downloaded into news-post-maker/.chrome or ~/.cache/puppeteer
+  const localDl =
+    findDownloadedChromeInDir(path.join(APP_ROOT_DIR, ".chrome")) ||
+    findDownloadedChromeInDir(path.join(os.homedir(), ".cache", "puppeteer"));
+  if (localDl) return localDl;
+
+  const hint =
+    process.platform === "linux"
+      ? "Could not find Chrome/Chromium on this Linux server. Run './setup.sh' (or 'sudo apt install -y chromium' / install google-chrome-stable) and try again."
+      : "Could not find installed Google Chrome or Microsoft Edge on this machine.";
+  throw new AutomationError(hint, "browser_not_found");
 }
 
 function getFreePort() {
@@ -186,7 +271,16 @@ async function getOrLaunchBrowser({ profileDir, channel, headless }) {
     "--disable-notifications",
     "--disable-blink-features=AutomationControlled",
   ];
-  if (headless) {
+  if (process.platform === "linux") {
+    args.push(
+      "--no-sandbox",
+      "--disable-setuid-sandbox",
+      "--disable-dev-shm-usage",
+      "--disable-gpu"
+    );
+  }
+  const effectiveHeadless = Boolean(headless) || !hasGuiDisplay();
+  if (effectiveHeadless) {
     args.push("--headless=new", "--window-size=1400,940");
   } else {
     args.push("--window-size=1366,920");
@@ -1198,6 +1292,38 @@ async function readStdinJson() {
   return raw ? JSON.parse(raw) : {};
 }
 
+function normalizeCookiesForCdp(rawCookies) {
+  if (!Array.isArray(rawCookies)) {
+    throw new AutomationError("Cookies JSON must be an array of cookie objects.", "invalid_cookies_json");
+  }
+  const normalized = [];
+  for (const c of rawCookies) {
+    if (!c || typeof c !== "object" || !c.name || c.value === undefined) continue;
+    const entry = {
+      name: String(c.name),
+      value: String(c.value),
+      domain: String(c.domain || ".facebook.com"),
+      path: String(c.path || "/"),
+      secure: c.secure !== false,
+      httpOnly: Boolean(c.httpOnly),
+    };
+    const ss = String(c.sameSite || "").trim().toLowerCase();
+    if (ss === "no_restriction" || ss === "none") entry.sameSite = "None";
+    else if (ss === "lax") entry.sameSite = "Lax";
+    else if (ss === "strict") entry.sameSite = "Strict";
+
+    const exp = Number(c.expirationDate ?? c.expires ?? 0);
+    if (!c.session && Number.isFinite(exp) && exp > 0) {
+      entry.expires = exp;
+    }
+    normalized.push(entry);
+  }
+  if (normalized.length === 0) {
+    throw new AutomationError("No valid cookies found in the pasted JSON.", "empty_cookies");
+  }
+  return normalized;
+}
+
 async function main() {
   const input = await readStdinJson();
   const action = input.action || "status";
@@ -1216,7 +1342,94 @@ async function main() {
     return;
   }
 
+  if (action === "import_cookies") {
+    const cdpCookies = normalizeCookiesForCdp(input.cookies);
+    const surface = cfg.target_surface || "business_suite_reel";
+    const targetUrl =
+      (cfg.page_url || "").trim() ||
+      (surface.startsWith("business_suite")
+        ? "https://business.facebook.com/latest/home"
+        : "https://www.facebook.com/");
+
+    // Close any running headful/headless session before writing cookies cleanly
+    await closeRunningBrowser(profileDir);
+    const browser = await getOrLaunchBrowser({
+      profileDir,
+      channel: cfg.browser_channel || "chrome",
+      headless: true,
+    });
+    try {
+      const page = await browser.newPage();
+      const client = await page.createCDPSession();
+      await client.send("Network.setCookies", { cookies: cdpCookies });
+      await page.goto(targetUrl, { waitUntil: "domcontentloaded", timeout: 45000 });
+      await waitForPageSettled(page, 2600);
+      await checkNotGatedByLoginOrChallenge(page);
+      await sleep(1200);
+    } finally {
+      await closeBrowserInstance(browser, profileDir);
+    }
+
+    process.stdout.write(
+      JSON.stringify({
+        ok: true,
+        imported_count: cdpCookies.length,
+        message: `Imported ${cdpCookies.length} Facebook cookies and verified your logged-in Meta Business Suite session!`,
+      }) + "\n"
+    );
+    return;
+  }
+
+  if (action === "export_cookies") {
+    const wasOpen = await checkBrowserOpen(profileDir);
+    const browser = await getOrLaunchBrowser({
+      profileDir,
+      channel: cfg.browser_channel || "chrome",
+      headless: !wasOpen,
+    });
+    let fbCookies = [];
+    try {
+      const page = await browser.newPage();
+      const client = await page.createCDPSession();
+      const all = await client.send("Network.getAllCookies");
+      await page.close().catch(() => {});
+      fbCookies = (all.cookies || []).filter((c) =>
+        /facebook\.com|fbcdn\.net|messenger\.com/i.test(String(c.domain || ""))
+      );
+    } finally {
+      if (wasOpen) {
+        try {
+          browser.disconnect();
+        } catch {}
+      } else {
+        await closeBrowserInstance(browser, profileDir);
+      }
+    }
+
+    if (fbCookies.length === 0) {
+      throw new AutomationError(
+        "No Facebook cookies found in .browser_profile yet. Sign into Facebook first before exporting.",
+        "no_saved_cookies"
+      );
+    }
+
+    process.stdout.write(
+      JSON.stringify({
+        ok: true,
+        count: fbCookies.length,
+        cookies: fbCookies,
+      }) + "\n"
+    );
+    return;
+  }
+
   if (action === "open_login") {
+    if (!hasGuiDisplay()) {
+      throw new AutomationError(
+        "This Linux server has no desktop GUI display ($DISPLAY), so a visible browser window cannot open on screen. Click 'Import Cookies JSON (Linux Server)' below and paste your Facebook cookies to sign in!",
+        "headless_server_use_cookies"
+      );
+    }
     const surface = cfg.target_surface || "business_suite_reel";
     const targetUrl =
       (cfg.page_url || "").trim() ||
@@ -1257,8 +1470,11 @@ async function main() {
       );
     }
 
-    const submitMode = cfg.submit_mode || "review";
-    const headless = submitMode === "auto_post" ? Boolean(cfg.headless) : false;
+    // On a headless Linux server with no X11/Wayland display, always run headless + auto_post
+    const serverHasGui = hasGuiDisplay();
+    const submitMode = !serverHasGui ? "auto_post" : cfg.submit_mode || "review";
+    cfg.submit_mode = submitMode;
+    const headless = !serverHasGui ? true : submitMode === "auto_post" ? Boolean(cfg.headless) : false;
 
     const browser = await getOrLaunchBrowser({
       profileDir,

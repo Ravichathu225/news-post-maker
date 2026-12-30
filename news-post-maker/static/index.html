@@ -379,7 +379,27 @@
             </div>
             <div class="session-btn-group">
               <button id="btn-launch-login-browser" class="btn btn-facebook" type="button">Open Browser &amp; Sign In</button>
+              <button id="btn-toggle-cookie-import" class="btn btn-secondary btn-sm" type="button">Import Cookies (Linux Server)</button>
+              <button id="btn-export-cookies" class="btn btn-ghost btn-sm" type="button">Export Cookies</button>
               <button id="btn-reset-browser-profile" class="btn btn-ghost btn-sm" type="button">Reset Session</button>
+            </div>
+          </div>
+
+          <div id="cookie-import-panel" class="panel-section hidden" style="margin-top:12px;background:var(--bg-card);padding:14px;border-radius:10px;border:1px solid var(--border-light);">
+            <div class="label-row">
+              <label for="input-fb-cookies-json">Headless Linux Server Login — Paste Facebook Cookies JSON</label>
+              <label class="btn btn-ghost btn-xs" style="cursor:pointer;">
+                Load .json File…
+                <input id="input-cookie-file" type="file" accept=".json,application/json" hidden>
+              </label>
+            </div>
+            <p class="muted-meta" style="margin:4px 0 8px;">
+              On a headless Linux VPS (no monitor), export your logged-in <code>facebook.com</code> cookies from your PC browser (using the <strong>Cookie-Editor</strong> extension → Export JSON, or click <strong>Export Cookies</strong> on your local PC) and paste below:
+            </p>
+            <textarea id="input-fb-cookies-json" rows="5" placeholder='[{"name":"c_user","value":"...","domain":".facebook.com"}, ...]'></textarea>
+            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px;">
+              <button id="btn-cancel-cookie-import" class="btn btn-ghost btn-sm" type="button">Cancel</button>
+              <button id="btn-confirm-cookie-import" class="btn btn-browser-solid btn-sm" type="button">Verify &amp; Save Session Cookies</button>
             </div>
           </div>
         </section>

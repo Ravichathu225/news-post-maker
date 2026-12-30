@@ -66,7 +66,9 @@ from services.facebook import (
 )
 from services.fb_browser import (
     BrowserAutomationError,
+    export_facebook_cookies,
     get_browser_automation_status,
+    import_facebook_cookies,
     open_facebook_login_browser,
     reset_facebook_browser_profile,
     save_browser_config,
@@ -1079,6 +1081,32 @@ def api_fb_browser_reset_profile() -> tuple[Response, int] | Response:
         return jsonify(result)
     except Exception as exc:
         return jsonify({"error": f"Could not reset browser profile: {exc}"}), 500
+
+
+@app.post("/api/fb/browser/import-cookies")
+def api_fb_browser_import_cookies() -> tuple[Response, int] | Response:
+    payload = request.get_json(silent=True) or {}
+    try:
+        if payload.get("config") and isinstance(payload["config"], dict):
+            save_browser_config(payload["config"])
+        result = import_facebook_cookies(payload.get("cookies"))
+        result["status"] = get_browser_automation_status()
+        return jsonify(result)
+    except BrowserAutomationError as exc:
+        return jsonify({"error": str(exc), "code": exc.code}), exc.status_code
+    except Exception as exc:
+        return jsonify({"error": f"Cookie import failed: {exc}"}), 500
+
+
+@app.get("/api/fb/browser/export-cookies")
+def api_fb_browser_export_cookies() -> tuple[Response, int] | Response:
+    try:
+        result = export_facebook_cookies()
+        return jsonify(result)
+    except BrowserAutomationError as exc:
+        return jsonify({"error": str(exc), "code": exc.code}), exc.status_code
+    except Exception as exc:
+        return jsonify({"error": f"Cookie export failed: {exc}"}), 500
 
 
 @app.post("/api/fb/browser/post")

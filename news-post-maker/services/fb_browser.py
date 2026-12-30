@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import shutil
 import socket
 import subprocess
@@ -152,6 +153,11 @@ def get_browser_automation_status() -> dict[str, Any]:
         # Count profile initialized once Chromium writes Default/ or Local State
         profile_exists = any(p.name != ".cdp_session.json" for p in PROFILE_DIR.iterdir())
     configured = bool(cfg.get("page_url") or str(cfg.get("target_surface", "")).startswith("business_suite"))
+    headless_linux = (
+        os.name != "nt"
+        and os.uname().sysname.lower() == "linux"
+        and not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
+    ) if hasattr(os, "uname") else False
     return {
         "engine": "puppeteer",
         "config": cfg,
@@ -159,6 +165,7 @@ def get_browser_automation_status() -> dict[str, Any]:
         "profile_initialized": profile_exists,
         "profile_dir": str(PROFILE_DIR),
         "browser_open": _is_cdp_port_open(),
+        "headless_server": headless_linux,
     }
 
 
@@ -264,6 +271,10 @@ def _invoke_puppeteer(payload: dict[str, Any], timeout_sec: int = 180) -> dict[s
             "missing_page_url",
             "composer_not_found",
             "suite_attach_failed",
+            "headless_server_use_cookies",
+            "invalid_cookies_json",
+            "empty_cookies",
+            "no_saved_cookies",
         ) else 500
         raise BrowserAutomationError(msg, code=code, status_code=status_code)
 
@@ -272,6 +283,32 @@ def _invoke_puppeteer(payload: dict[str, Any], timeout_sec: int = 180) -> dict[s
 
 def open_facebook_login_browser() -> dict[str, Any]:
     return _invoke_puppeteer({"action": "open_login"}, timeout_sec=75)
+
+
+def import_facebook_cookies(cookies_raw: Any) -> dict[str, Any]:
+    if isinstance(cookies_raw, str):
+        text = cookies_raw.strip()
+        if not text:
+            raise BrowserAutomationError("Paste your exported Facebook cookies JSON array first.", code="empty_cookies")
+        try:
+            parsed = json.loads(text)
+        except ValueError as exc:
+            raise BrowserAutomationError(f"Invalid JSON format: {exc}", code="invalid_cookies_json") from exc
+    else:
+        parsed = cookies_raw
+
+    if isinstance(parsed, dict) and isinstance(parsed.get("cookies"), list):
+        parsed = parsed["cookies"]
+    if not isinstance(parsed, list):
+        raise BrowserAutomationError(
+            "Cookies JSON must be a JSON array (e.g. from Cookie-Editor or Export Session Cookies).",
+            code="invalid_cookies_json",
+        )
+    return _invoke_puppeteer({"action": "import_cookies", "cookies": parsed}, timeout_sec=95)
+
+
+def export_facebook_cookies() -> dict[str, Any]:
+    return _invoke_puppeteer({"action": "export_cookies"}, timeout_sec=60)
 
 
 def reset_facebook_browser_profile() -> dict[str, Any]:

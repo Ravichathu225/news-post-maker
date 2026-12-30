@@ -10,8 +10,9 @@ __pycache__/
 *.py[cod]
 *$py.class
 
-# Node.js Dependencies & Logs
+# Node.js Dependencies, Local Chrome Binary & Logs
 node_modules/
+.chrome/
 npm-debug.log*
 *.log
 

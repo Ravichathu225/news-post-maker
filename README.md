@@ -98,7 +98,7 @@ git stash pop
    ```
    The server starts at **`http://127.0.0.1:5000`** (along with the Daily Auto-Post background worker) and opens automatically in your browser.
 
-### Linux / macOS
+### Linux / macOS (Desktop or Headless VPS Server)
 
 ```bash
 chmod +x setup.sh run.sh
@@ -107,13 +107,23 @@ chmod +x setup.sh run.sh
 ./run.sh
 ```
 
+> **Headless Linux Server Note:** `./setup.sh` automatically installs **Google Chrome Stable** (or **Chromium** + required shared libraries and multi-script `fonts-noto`) on Ubuntu/Debian/RHEL/CentOS, with a zero-root `@puppeteer/browsers` fallback into `news-post-maker/.chrome/`. When no `$DISPLAY` is present, all uploads and daily background tasks run automatically in `--headless=new` mode.
+
 ---
 
 ## First-Time Facebook Setup
 
+### A. On a Desktop PC (Windows / macOS / Linux with GUI)
 1. Open **`http://127.0.0.1:5000`** and click **Browser Automation** in the top bar.
 2. Click **Open Browser & Sign In** — a dedicated Chrome window opens with `.browser_profile/`.
 3. Log into Facebook / Meta Business Suite once, open your target Facebook Page in Business Suite, paste its Business Suite Home URL (e.g. `https://business.facebook.com/latest/home?asset_id=YOUR_ASSET_ID`), and click **Save Configuration**.
+
+### B. On a Headless Linux Server (VPS with No Monitor)
+1. On your personal PC where you are already logged into Facebook:
+   - Either click **Export Cookies** inside your local News Post Maker (**Browser Automation → Export Cookies**) to download `fb-session-cookies.json`, **or**
+   - Install the **Cookie-Editor** Chrome extension on `business.facebook.com` and click **Export → JSON**.
+2. Open **`http://<YOUR-SERVER-IP>:5000`** → **Browser Automation** → click **Import Cookies (Linux Server)**.
+3. Paste the JSON (or load `fb-session-cookies.json`) and click **Verify & Save Session Cookies**. Headless Chrome on your Linux server injects the cookies into `.browser_profile/` and confirms your Meta Business Suite login.
 4. *(Optional)* To run **3 automatic posts at random times every day**:
    - Select your **Target Country & Language** on the home screen and click **Save Country**.
    - Click **Auto-Post (3/Day)** in the top bar, adjust your active hours / topic / music preference, and click **Enable Daily Task**.
